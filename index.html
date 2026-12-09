@@ -1,0 +1,1094 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admission and Expulsion Simulator</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,300..800&display=swap" rel="stylesheet">
+<style>
+/* Layout A, Recorder: the dark board on top, the record of generations below it, then the rule tabs, the transport (play, step, restart, speed) and two links.
+   Below 960px one column, centred. From 960px the board fills the left column and the rest stands in a right column,
+   with Parameters always open. Key opens below the links at every width. */
+:root{color-scheme:light;--paper:#eef2f1;--panel:#fafcfb;--ink:#13262c;--muted:#52676d;--rule:#cdd8d6;--stage:#0d252e;--stage-2:#17363f;--stage-ink:#e2eef0;
+  --coop:#5fdcc6;--defect:#ff9050;--coop-ink:#0a8573;--defect-ink:#cf540c;--away:#ffd35c;--expel:#ff6fae;--focus:#1b7fbf;
+  --btn:#ffffff;--btn-line:#5f757b;--btn-hover:#dde9e7;--btn-down:#c6d8d5;--btn-on:#13262c;--btn-on-hover:#25454e;--track:#b4c6c3;
+  --font:"Bricolage Grotesque","Avenir Next","Segoe UI",system-ui,sans-serif;
+  /* controls, from the Design canvas artboard "Controls": every button, option and select shares these values */
+  --ctl-h:44px;--ctl-radius:8px;--ctl-border:1px;--ctl-font:14px;--ctl-weight:600;--ctl-pad:12px;--focus-w:3px;
+  --gap-1:4px;--gap-2:8px;--gap-3:12px;--gap-4:16px}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--paper);color:var(--ink);font-family:var(--font);font-size:14px;line-height:1.4;font-optical-sizing:auto;-webkit-text-size-adjust:100%}
+main{max-width:480px;margin:0 auto;display:flex;flex-direction:column;min-width:0}
+.side{display:flex;flex-direction:column;min-width:0}
+h1,h2,p{margin:0}
+a{color:var(--ink)}a:hover{color:var(--coop-ink)}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+canvas{display:block;width:100%}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* board */
+.stage{background:var(--stage);color:var(--stage-ink);padding:14px 12px 10px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 12px}
+/* the widths of #cGen, #cRound and #cFreq are reserved by the script for their longest text, so the line never rewraps during a run */
+#cGen,#cRound,#cFreq{display:inline-block}
+#cFreq{text-align:right}
+.head h1{font-size:16px;font-weight:700;font-stretch:88%;letter-spacing:-.005em;white-space:nowrap}
+.when{display:flex;gap:10px;margin-left:auto;font-size:12px;color:rgba(226,238,240,.72);font-variant-numeric:tabular-nums;white-space:nowrap}
+.stage.lapse #cRound{visibility:hidden}
+.status{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:13px;font-variant-numeric:tabular-nums}
+.status #cNote{min-width:0}
+.status .share{flex:none;white-space:nowrap;color:var(--coop);font-weight:700}
+@media (max-width:520px){.status{min-height:2.8em}}
+
+/* record */
+.record{background:var(--panel);border-bottom:1px solid var(--rule);padding:10px 12px 6px;min-width:0}
+
+/* controls: one height, one corner radius, one border, one label size and weight, one side padding.
+   Buttons and selects are var(--ctl-h) tall. An option group is a grid of equal cells inside one frame; one row of cells is var(--ctl-h) tall
+   with its frame. The group shows 4 cells in a row when its container is wide enough for the longest label, else 2 rows of 2. */
+.btn{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:var(--gap-2);flex:none;height:var(--ctl-h);margin:0;padding:0 var(--ctl-pad);
+  border:var(--ctl-border) solid var(--btn-line);border-radius:var(--ctl-radius);background:var(--btn);font-size:var(--ctl-font);font-weight:var(--ctl-weight);line-height:1;color:var(--ink);
+  white-space:nowrap;cursor:pointer;touch-action:manipulation}
+.btn:hover{background:var(--btn-hover)}
+.btn:active{background:var(--btn-down)}
+.btn svg{flex:none}
+.btn:disabled,.btn:disabled:hover{background:var(--paper);border-style:dashed;color:var(--muted);cursor:not-allowed}
+#play{width:var(--ctl-h);padding:0;border-color:var(--btn-on);background:var(--btn-on)}
+#play:hover{background:var(--btn-on-hover)}
+#play:active{background:#060f12}
+#play .ic-pause,#play[aria-pressed="true"] .ic-play{display:none}
+#play[aria-pressed="true"] .ic-pause{display:block}
+.btn:focus-visible,select:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:2px}
+.tabs{box-sizing:border-box;position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:calc(var(--ctl-h) - 2 * var(--ctl-border));gap:var(--ctl-border);
+  border:var(--ctl-border) solid var(--btn-line);border-radius:var(--ctl-radius);background:var(--btn-line);overflow:hidden}
+.tabs input{position:absolute;opacity:0;width:1px;height:1px;margin:0;pointer-events:none}
+.tabs label{box-sizing:border-box;display:flex;align-items:center;justify-content:center;min-width:0;padding:0 var(--ctl-pad);background:var(--btn);
+  font-size:var(--ctl-font);font-weight:var(--ctl-weight);line-height:1;color:var(--ink);white-space:nowrap;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.tabs label:hover{background:var(--btn-hover)}
+.tabs label:active{background:var(--btn-down)}
+.tabs input:checked + label{background:var(--btn-on);color:#ffffff}
+.tabs input:checked + label:hover{background:var(--btn-on-hover)}
+.tabs input:checked + label:active{background:#060f12}
+.tabs input:disabled + label{background:var(--paper);color:var(--muted);cursor:not-allowed}
+.tabs input:focus-visible + label{outline:var(--focus-w) solid var(--focus);outline-offset:calc(-1 * var(--focus-w))}
+.rule{container:rule/inline-size;padding:var(--gap-3) var(--gap-3) 0;display:flex;flex-direction:column;gap:var(--gap-1)}
+@container rule (min-width:448px){.rule .tabs{grid-template-columns:repeat(4,minmax(0,1fr))}}
+#instNote{font-size:12.5px;color:var(--muted)}
+
+/* transport: play, step and restart on one row, the speed options below them */
+.transport{container:transport/inline-size;padding:var(--gap-3) var(--gap-3) 0;display:flex;flex-wrap:wrap;align-items:center;gap:var(--gap-2)}
+#reset{margin-left:auto}
+.tabs.speed{flex:1 1 100%}
+@container transport (min-width:400px){.tabs.speed{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+/* links and the two panels behind them */
+.links{padding:var(--gap-3);display:flex;flex-wrap:wrap;gap:var(--gap-2)}
+.btn .chev{transform:none}
+.btn[aria-expanded="true"] .chev{transform:rotate(180deg)}
+.btn[aria-expanded="true"]{background:var(--btn-down)}
+.btn[aria-expanded="true"]:hover{background:var(--btn-hover)}
+.sheet{container:sheet/inline-size;border-top:1px solid var(--rule);padding:var(--gap-3) var(--gap-3) var(--gap-4);display:grid;gap:var(--gap-3);min-width:0}
+.sheet[hidden]{display:none}
+.sheet h2{font-size:13px;font-weight:700;font-stretch:90%}
+.fine{color:var(--muted);font-size:12.5px;line-height:1.45}
+.field{display:grid;gap:var(--gap-1)}
+.field .name{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:13px}
+.field .name small{color:var(--muted);font-size:12px}
+.field output{font-weight:700;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:32px;margin:0;background:transparent;cursor:pointer;touch-action:pan-y;-webkit-appearance:none;appearance:none}
+input[type=range]::-webkit-slider-runnable-track{box-sizing:border-box;height:8px;border:1px solid var(--btn-line);border-radius:4px;background:var(--track)}
+input[type=range]::-moz-range-track{box-sizing:border-box;height:8px;border:1px solid var(--btn-line);border-radius:4px;background:var(--track)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;box-sizing:border-box;width:22px;height:22px;margin-top:-8px;border:2px solid #ffffff;border-radius:50%;background:var(--btn-on);box-shadow:0 0 0 1px var(--btn-on)}
+input[type=range]::-moz-range-thumb{box-sizing:border-box;width:22px;height:22px;border:2px solid #ffffff;border-radius:50%;background:var(--btn-on);box-shadow:0 0 0 1px var(--btn-on)}
+input[type=range]:hover::-webkit-slider-thumb{background:var(--btn-on-hover)}
+input[type=range]:hover::-moz-range-thumb{background:var(--btn-on-hover)}
+input[type=range]:active::-webkit-slider-thumb{background:#060f12}
+input[type=range]:active::-moz-range-thumb{background:#060f12}
+input[type=range]:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:2px;border-radius:var(--ctl-radius)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--gap-3)}
+@container sheet (max-width:399px){.two{grid-template-columns:minmax(0,1fr)}}
+select{box-sizing:border-box;width:100%;height:var(--ctl-h);margin:0;border:var(--ctl-border) solid var(--btn-line);border-radius:var(--ctl-radius);padding:0 calc(2 * var(--ctl-pad) + 12px) 0 var(--ctl-pad);
+  font-size:var(--ctl-font);font-weight:var(--ctl-weight);color:var(--ink);white-space:nowrap;text-overflow:ellipsis;cursor:pointer;-webkit-appearance:none;appearance:none;
+  background:var(--btn) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%2313262c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right var(--ctl-pad) center}
+select:hover{background-color:var(--btn-hover)}
+select:active{background-color:var(--btn-down)}
+select:disabled,select:disabled:hover{background-color:var(--paper);border-style:dashed;color:var(--muted);cursor:not-allowed}
+.readouts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 12px;margin:0}
+.readouts div{min-width:0}
+.readouts dt{font-size:12px;line-height:1.25;color:var(--muted);min-height:2.5em}
+.readouts dd{margin:2px 0 0;font-size:18px;line-height:1.1;font-weight:700;font-variant-numeric:tabular-nums}
+.key{display:grid;gap:6px;list-style:none;margin:0;padding:0;font-size:13px}
+.key li{display:flex;align-items:center;gap:8px}
+.key svg{flex:none}
+.rail{display:flex;flex-wrap:wrap;gap:4px 14px;list-style:none;margin:0;padding:0;font-size:13px;color:var(--muted)}
+.rail li.on{color:var(--ink);font-weight:700}
+
+/* desktop: two columns */
+@media (min-width:960px){
+  main{max-width:1440px;padding:16px;display:grid;grid-template-columns:minmax(0,1fr) 520px;gap:24px;align-items:start}
+  .stage{padding:14px 16px 12px}
+  #world{margin:0 auto}
+  .record{padding:10px 16px 6px}
+  .rule,.transport,.links{padding-left:var(--gap-4);padding-right:var(--gap-4)}
+  #openParams{display:none}
+  .sheet{padding:var(--gap-3) var(--gap-4) var(--gap-4);gap:var(--gap-2)}
+  #params.sheet[hidden]{display:grid}
+  #params{grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:var(--gap-4)}
+  #params h2,#params .two,#params .fine,#params .readouts{grid-column:1/-1}
+  .field .name small{display:block}
+  input[type=range]{height:28px}
+  .readouts{grid-template-columns:repeat(6,minmax(0,1fr));gap:8px 10px}
+}
+</style>
+</head>
+<body>
+<main>
+
+<section class="stage" id="stage" aria-label="Simulation">
+  <div class="head">
+    <h1>Admission and expulsion</h1>
+    <p class="when"><span id="cGen">Generation 1</span><span id="cRound">Round 1 of 10</span></p>
+  </div>
+  <canvas id="world" role="img" aria-label="Tables of up to 5 players, with unaffiliated players below. Circles are cooperators and diamonds are defectors."></canvas>
+  <div class="status">
+    <span id="cNote" aria-live="off"></span>
+    <span class="share"><span id="cFreq">50%</span> cooperate</span>
+  </div>
+</section>
+
+<div class="side">
+<section class="record" aria-label="Record by generation">
+  <canvas id="chart" role="img" aria-label="Record by generation: snapshots of the tables above the share of cooperators and of players in a game, with flags where a rule or parameter changed."></canvas>
+</section>
+
+<section class="rule" aria-label="Who is screened">
+  <div class="tabs" role="radiogroup" aria-label="Who is screened">
+    <input type="radio" name="inst" id="in0" value="00"><label for="in0">No screening</label>
+    <input type="radio" name="inst" id="in1" value="10"><label for="in1">At entry</label>
+    <input type="radio" name="inst" id="in2" value="01"><label for="in2">Expulsion</label>
+    <input type="radio" name="inst" id="in3" value="11" checked><label for="in3">Both</label>
+  </div>
+  <p id="instNote"></p>
+</section>
+
+<div class="transport">
+  <button id="play" class="btn" type="button" aria-label="Play" aria-pressed="false">
+    <svg class="ic-play" aria-hidden="true" width="18" height="18" viewBox="0 0 18 18"><path d="M5 2.2 15.6 9 5 15.8Z" fill="#ffffff"/></svg>
+    <svg class="ic-pause" aria-hidden="true" width="18" height="18" viewBox="0 0 18 18"><rect x="3" y="2" width="4.5" height="14" rx="1" fill="#ffffff"/><rect x="10.5" y="2" width="4.5" height="14" rx="1" fill="#ffffff"/></svg>
+  </button>
+  <button id="step" class="btn" type="button">Step</button>
+  <button id="reset" class="btn" type="button"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path d="M13.2 8.6A5.3 5.3 0 1 1 11.6 4" fill="none" stroke="#13262c" stroke-width="1.9" stroke-linecap="round"/><path d="M12.6 1.3v3.9H8.7" fill="none" stroke="#13262c" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>Restart</button>
+  <div class="tabs speed" role="radiogroup" aria-label="Speed">
+    <input type="radio" name="speed" id="sp0" value="slow"><label for="sp0">Slow</label>
+    <input type="radio" name="speed" id="sp1" value="normal" checked><label for="sp1">Normal</label>
+    <input type="radio" name="speed" id="sp2" value="fast"><label for="sp2">Fast</label>
+    <input type="radio" name="speed" id="sp3" value="lapse"><label for="sp3">Time-lapse</label>
+  </div>
+</div>
+
+<div class="links">
+  <button id="openParams" class="btn" type="button" aria-expanded="false" aria-controls="params">Parameters <svg class="chev" aria-hidden="true" width="12" height="8" viewBox="0 0 12 8"><path d="M1 1.5 6 6.5 11 1.5" fill="none" stroke="#13262c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  <button id="openKey" class="btn" type="button" aria-expanded="false" aria-controls="keyPanel">Key <svg class="chev" aria-hidden="true" width="12" height="8" viewBox="0 0 12 8"><path d="M1 1.5 6 6.5 11 1.5" fill="none" stroke="#13262c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+</div>
+
+<section class="sheet" id="params" aria-label="Parameters" hidden>
+  <h2>Parameters</h2>
+  <div class="field">
+    <div class="name"><label for="m">Migration rate <small>chance a member leaves each round</small></label><output id="mOut" for="m">0.08</output></div>
+    <input id="m" type="range" min="0" max="1" step="0.01" value="0.08">
+  </div>
+  <div class="field">
+    <div class="name"><label for="b">Benefit multiplier <small>applied to the pooled contributions</small></label><output id="bOut" for="b">1.80</output></div>
+    <input id="b" type="range" min="1.1" max="1.9" step="0.05" value="1.8">
+  </div>
+  <div class="field">
+    <div class="name"><label for="eps">Evaluation error <small>chance an action is recorded as its opposite</small></label><output id="epsOut" for="eps">0.00</output></div>
+    <input id="eps" type="range" min="0" max="0.3" step="0.01" value="0">
+  </div>
+  <div class="field">
+    <div class="name"><label for="mu">Mutation rate</label><output id="muOut" for="mu">0.005</output></div>
+    <input id="mu" type="range" min="0" max="0.05" step="0.001" value="0.005">
+  </div>
+  <div class="two">
+    <div class="field"><div class="name"><label for="rule">Screening rule</label></div>
+      <select id="rule"><option value="highest" selected>Highest score stays</option><option value="members">Sitting members decide</option><option value="record">Everyone judges everyone</option></select></div>
+    <div class="field"><div class="name"><label for="tableCap">Players per table</label></div>
+      <select id="tableCap"><option value="2">2</option><option value="4">4</option><option value="5" selected>5</option><option value="10">10</option><option value="20">20</option></select></div>
+    <div class="field"><div class="name"><label for="seats">Seats in total</label></div>
+      <select id="seats"><option value="80">80, in 16 tables</option><option value="100" selected>100, in 20 tables</option><option value="140">140, in 28 tables</option></select></div>
+    <div class="field"><div class="name"><label for="init">Cooperators at the start</label></div>
+      <select id="init"><option value="0.5" selected>Half</option><option value="0">None, as in the original</option></select></div>
+  </div>
+  <p class="fine">Changing the players per table, the seats or the starting mix restarts the run. Other changes, the screening rule included, apply from the next round.</p>
+  <h2>Current values</h2>
+  <dl class="readouts" aria-label="Current values">
+    <div><dt>Cooperators</dt><dd id="sC">–</dd></div>
+    <div><dt>Cooperators in a game</dt><dd id="sPC">–</dd></div>
+    <div><dt>Defectors in a game</dt><dd id="sPD">–</dd></div>
+    <div><dt>Turned away</dt><dd id="sAway">–</dd></div>
+    <div><dt>Expelled</dt><dd id="sExp">–</dd></div>
+    <div><dt>Unaffiliated</dt><dd id="sUn">–</dd></div>
+  </dl>
+  <p class="fine">Shares count all 100 players. Game and exclusion figures refer to the last finished round.</p>
+</section>
+
+<section class="sheet" id="keyPanel" aria-label="Key" hidden>
+  <h2>Key</h2>
+  <ul class="key" aria-label="Players">
+    <li><svg width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="#0a8573"/></svg>Cooperator</li>
+    <li><svg width="16" height="16" aria-hidden="true"><path d="M8 0.5 15.5 8 8 15.5 0.5 8Z" fill="#cf540c"/></svg>Defector</li>
+    <li><svg width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="4" fill="#8aa0a4"/><circle cx="8" cy="8" r="7" fill="none" stroke="#13262c" stroke-width="1.5"/></svg>Joined this round</li>
+    <li><svg width="24" height="16" aria-hidden="true"><line x1="1" y1="8" x2="23" y2="8" stroke="#b98a00" stroke-width="2.4" stroke-dasharray="5 4"/></svg>Turned away</li>
+    <li><svg width="24" height="16" aria-hidden="true"><line x1="1" y1="8" x2="23" y2="8" stroke="#d6337f" stroke-width="2.4"/></svg>Expelled</li>
+  </ul>
+  <p class="fine">The number on a player is their image score. The number in a table is the average threshold of its members, or, once the table has played, its cooperators out of its players. <span id="ruleNote">A screened player is excluded when their image score is below the average threshold of everyone at the table, themselves included. If this would exclude everyone at a table, those with the highest image score stay.</span></p>
+  <ul class="key" aria-label="Record">
+    <li><svg width="18" height="10" aria-hidden="true"><line x1="0" y1="5" x2="18" y2="5" stroke="#0a8573" stroke-width="3"/></svg>Cooperators</li>
+    <li><svg width="18" height="10" aria-hidden="true"><rect x="0" y="1" width="18" height="9" fill="#0a8573" fill-opacity=".2"/></svg>Cooperators in a game</li>
+    <li><svg width="18" height="10" aria-hidden="true"><line x1="0" y1="5" x2="18" y2="5" stroke="#cf540c" stroke-width="2"/></svg>Defectors in a game</li>
+  </ul>
+  <p class="fine">Each snapshot shows the tables at that generation, coloured by their share of cooperators. Flags mark a change of rule or parameter.</p>
+  <ol class="rail" aria-label="Phases of a round">
+    <li id="ph0">Move</li><li id="ph1">Seat</li><li id="ph2">Screen</li><li id="ph3">Play</li><li id="ph4">Score</li><li id="ph5" hidden>Expel</li><li id="ph6">Learn</li>
+  </ol>
+  <p class="fine">Model: group membership persists between rounds, extending <a href="https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0108423">Nakamaru &amp; Yokoyama (2014)</a>.</p>
+</section>
+</div>
+
+</main>
+
+<script id="model">
+/* ---------- model (independent of drawing; also runs under node) ---------- */
+var Model = (function () {
+  'use strict';
+  var N = 100, CAP = 5, H = 10, BETA = 2, SMAX = 5, KMAX = 6;
+
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      var t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function shuffle(arr, rng) {
+    for (var i = arr.length - 1; i > 0; i--) {
+      var j = Math.floor(rng() * (i + 1));
+      var t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+    }
+    return arr;
+  }
+  function range(n) { var a = new Array(n); for (var i = 0; i < n; i++) a[i] = i; return a; }
+
+  /* opts: { groups: number of groups, cap: players per group (default 5), initC: initial share of cooperators (0..1), seed } */
+  function create(opts) {
+    var G = opts.groups | 0, cap = (opts.cap | 0) || CAP;
+    var rng = mulberry32((opts.seed >>> 0) || 1);
+    var st = {
+      N: N, cap: cap, H: H, G: G, rng: rng,
+      strat: new Uint8Array(N),            /* 1 = cooperator, 0 = defector */
+      k: new Int8Array(N),                 /* exclusion threshold -6..+6 */
+      s: new Int8Array(N),                 /* image score -5..+5 */
+      L: new Float64Array(N),              /* accumulated payoff within the generation */
+      group: new Int16Array(N).fill(-1),   /* group; -1 = unaffiliated */
+      seat: new Int8Array(N).fill(-1),     /* seat within the group 0..cap-1 */
+      newcomer: new Uint8Array(N),         /* seated in this round */
+      excluded: new Uint8Array(N),         /* 1 = turned away at entry, 2 = expelled */
+      played: new Uint8Array(N),           /* played in this round */
+      moved: new Uint8Array(N),            /* left voluntarily in this round */
+      seats: new Int16Array(G * cap).fill(-1),
+      gameHeld: new Uint8Array(G), gameN: new Uint8Array(G), gameC: new Uint8Array(G),
+      generation: 1, round: 0,
+      acc: { partC: 0, partD: 0, rejected: 0, expelled: 0, rounds: 0 }
+    };
+    var nC = Math.round(opts.initC * N);
+    var order = shuffle(range(N), rng);
+    for (var j = 0; j < N; j++) st.strat[order[j]] = j < nC ? 1 : 0;
+    for (var i = 0; i < N; i++) st.k[i] = Math.floor(rng() * (2 * KMAX + 1)) - KMAX;
+    /* initial placement: cap players each into randomly chosen groups; players without a seat start unaffiliated */
+    var groupOrder = shuffle(range(G), rng);
+    var who = shuffle(range(N), rng);
+    var nFull = Math.min(G, Math.floor(N / cap)), p = 0;
+    for (var gi = 0; gi < nFull; gi++) {
+      var g = groupOrder[gi];
+      for (var slot = 0; slot < cap; slot++) {
+        var a = who[p++]; st.group[a] = g; st.seat[a] = slot; st.seats[g * cap + slot] = a;
+      }
+    }
+    return st;
+  }
+
+  /* 1 migration: a seated player leaves with probability m */
+  function phaseMigration(st, m) {
+    var rng = st.rng, moved = 0;
+    st.newcomer.fill(0); st.excluded.fill(0); st.played.fill(0); st.moved.fill(0); st.gameHeld.fill(0);
+    for (var i = 0; i < N; i++) {
+      if (st.group[i] >= 0 && m > 0 && rng() < m) {
+        st.seats[st.group[i] * st.cap + st.seat[i]] = -1;
+        st.group[i] = -1; st.seat[i] = -1; st.moved[i] = 1; moved++;
+      }
+    }
+    return { moved: moved };
+  }
+
+  /* 2 placement: unaffiliated players are matched uniformly at random to vacant seats */
+  function phasePlacement(st) {
+    var rng = st.rng, vac = [], una = [];
+    for (var idx = 0; idx < st.seats.length; idx++) if (st.seats[idx] < 0) vac.push(idx);
+    for (var i = 0; i < N; i++) if (st.group[i] < 0) una.push(i);
+    shuffle(vac, rng); shuffle(una, rng);
+    var n = Math.min(vac.length, una.length);
+    for (var j = 0; j < n; j++) {
+      var a = una[j], v = vac[j];
+      st.seats[v] = a; st.group[a] = (v / st.cap) | 0; st.seat[a] = v % st.cap; st.newcomer[a] = 1;
+    }
+    return { seated: n, waiting: una.length - n, vacant: vac.length - n };
+  }
+
+  /* removes the players in fail from their seats; excluded = 1 for newcomers (turned away), 2 for sitting members (expelled) */
+  function exclude(st, fail) {
+    var rejected = 0, expelled = 0, CAP = st.cap;
+    for (var j = 0; j < fail.length; j++) {
+      var a = fail[j];
+      if (st.newcomer[a]) { st.excluded[a] = 1; rejected++; } else { st.excluded[a] = 2; expelled++; }
+      st.seats[st.group[a] * CAP + st.seat[a]] = -1; st.group[a] = -1; st.seat[a] = -1;
+    }
+    return { rejected: rejected, expelled: expelled };
+  }
+
+  /* 3 selection. inst = '00' | '10' | '01' | '11' (newcomers screened, sitting members screened); rule = 'highest' (default) | 'members' | 'record'.
+     highest: a screened candidate fails if s is below the average k of all candidates in the group, the candidate included.
+       When every candidate of a group fails, those with the highest s stay (ties all stay) and the others are excluded,
+       so no group with candidates is left without a member. kept = number of groups where this applied.
+     record: a screened candidate fails if s is below the average k of the other candidates (s*(c-1) < sum of the others' k);
+       a lone candidate is not screened. Every candidate of a group may fail.
+     members: only sitting members judge. In a group with at least one sitting member, a screened newcomer fails if
+       s*inc < sum of k over the sitting members (inc = their number); sitting members are not screened before the game
+       (see phaseExpulsion). In a group without a sitting member every candidate joins unscreened.
+     Same as nypersist_diag.c with selfincl=1 keep=2 (highest), selfincl=0 keep=0 post=0 judge=0 founding=0 (record),
+     selfincl=0 keep=0 post=2 judge=1 founding=1 (members). */
+  function phaseSelection(st, inst, rule) {
+    if (rule === 'members' || rule === 'record') return selectionOther(st, inst, rule);
+    var A = inst.charAt(0) === '1', E = inst.charAt(1) === '1', CAP = st.cap;
+    var rejected = 0, expelled = 0, tested = 0, kept = 0, fail = [];
+    for (var g = 0; g < st.G; g++) {
+      var c = 0, sumk = 0, best = -Infinity, gf = [], slot, i, u;
+      for (slot = 0; slot < CAP; slot++) { i = st.seats[g * CAP + slot]; if (i >= 0) { c++; sumk += st.k[i]; if (st.s[i] > best) best = st.s[i]; } }
+      if (c < 2) continue;                       /* no selection without other candidates */
+      for (slot = 0; slot < CAP; slot++) {
+        i = st.seats[g * CAP + slot]; if (i < 0) continue;
+        if (!(st.newcomer[i] ? A : E)) continue;
+        tested++;
+        if (st.s[i] * c < sumk) gf.push(i);
+      }
+      if (gf.length === c) {                     /* every candidate failed: the highest image scores stay */
+        kept++;
+        for (u = 0; u < gf.length; u++) if (st.s[gf[u]] < best) fail.push(gf[u]);
+      } else for (u = 0; u < gf.length; u++) fail.push(gf[u]);
+    }
+    for (var j = 0; j < fail.length; j++) {
+      var a = fail[j];
+      if (st.newcomer[a]) { st.excluded[a] = 1; rejected++; } else { st.excluded[a] = 2; expelled++; }
+      st.seats[st.group[a] * CAP + st.seat[a]] = -1; st.group[a] = -1; st.seat[a] = -1;
+    }
+    return { tested: tested, rejected: rejected, expelled: expelled, kept: kept };
+  }
+  function selectionOther(st, inst, rule) {
+    var A = inst.charAt(0) === '1', E = inst.charAt(1) === '1', CAP = st.cap, members = rule === 'members';
+    var tested = 0, fail = [];
+    for (var g = 0; g < st.G; g++) {
+      var c = 0, sumk = 0, inc = 0, sumki = 0, slot, i;
+      for (slot = 0; slot < CAP; slot++) {
+        i = st.seats[g * CAP + slot];
+        if (i >= 0) { c++; sumk += st.k[i]; if (!st.newcomer[i]) { inc++; sumki += st.k[i]; } }
+      }
+      if (members ? inc === 0 : c < 2) continue;   /* members: no sitting member, all join; record: a lone candidate is not screened */
+      for (slot = 0; slot < CAP; slot++) {
+        i = st.seats[g * CAP + slot]; if (i < 0) continue;
+        if (members) {
+          if (!st.newcomer[i] || !A) continue;      /* sitting members are screened after the game */
+          tested++;
+          if (st.s[i] * inc < sumki) fail.push(i);
+        } else {
+          if (!(st.newcomer[i] ? A : E)) continue;
+          tested++;
+          if (st.s[i] * (c - 1) < sumk - st.k[i]) fail.push(i);
+        }
+      }
+    }
+    var o = exclude(st, fail);
+    return { tested: tested, rejected: o.rejected, expelled: o.expelled, kept: 0 };
+  }
+
+  /* after the game and the score update, rule 'members' only, when sitting members are screened (inst '01' or '11'):
+     in a group with at least two sitting members, a sitting member is expelled if the updated s*(inc-1) < sum of k over the
+     other sitting members. All are judged at once. The sitting members are those of the start of the round (newcomers of
+     this round neither judge nor are judged); with this rule none of them leaves before the game, so they are the seated
+     non-newcomers. A group with one sitting member does not screen it. As post=2, judge=1 in nypersist_diag.c. */
+  function phaseExpulsion(st, inst, rule) {
+    var tested = 0, fail = [], CAP = st.cap;
+    if (rule === 'members' && inst.charAt(1) === '1') {
+      for (var g = 0; g < st.G; g++) {
+        var inc = 0, sumki = 0, slot, i;
+        for (slot = 0; slot < CAP; slot++) { i = st.seats[g * CAP + slot]; if (i >= 0 && !st.newcomer[i]) { inc++; sumki += st.k[i]; } }
+        if (inc < 2) continue;
+        for (slot = 0; slot < CAP; slot++) {
+          i = st.seats[g * CAP + slot]; if (i < 0 || st.newcomer[i]) continue;
+          tested++;
+          if (st.s[i] * (inc - 1) < sumki - st.k[i]) fail.push(i);
+        }
+      }
+    }
+    var o = exclude(st, fail);
+    return { testedAfter: tested, expelledAfter: o.expelled };
+  }
+
+  /* 4 public goods game: once in each group with at least two admitted members */
+  function phaseGame(st, b) {
+    var pc = 0, pd = 0, games = 0, CAP = st.cap;
+    for (var g = 0; g < st.G; g++) {
+      var n = 0, nc = 0, slot, i;
+      for (slot = 0; slot < CAP; slot++) { i = st.seats[g * CAP + slot]; if (i >= 0) { n++; nc += st.strat[i]; } }
+      st.gameN[g] = n; st.gameC[g] = nc;
+      if (n >= 2) {
+        st.gameHeld[g] = 1; games++;
+        var share = b * nc / n;
+        for (slot = 0; slot < CAP; slot++) { i = st.seats[g * CAP + slot]; if (i >= 0) { st.L[i] += share - st.strat[i]; st.played[i] = 1; } }
+        pc += nc; pd += n - nc;
+      }
+    }
+    return { playC: pc, playD: pd, games: games };
+  }
+
+  /* 5 image score update */
+  function phaseScore(st, eps) {
+    var rng = st.rng;
+    for (var i = 0; i < N; i++) if (st.played[i]) {
+      var up = st.strat[i] === 1;
+      if (eps > 0 && rng() < eps) up = !up;          /* evaluation error: the action is recorded as its opposite */
+      if (up) { if (st.s[i] < SMAX) st.s[i]++; } else if (st.s[i] > -SMAX) st.s[i]--;
+    }
+  }
+
+  function countC(st) { var c = 0; for (var i = 0; i < N; i++) c += st.strat[i]; return c; }
+  function meanK(st) { var t = 0; for (var i = 0; i < N; i++) t += st.k[i]; return t / N; }
+  function countUnaffiliated(st) { var c = 0; for (var i = 0; i < N; i++) if (st.group[i] < 0) c++; return c; }
+
+  /* end of generation: imitate a model drawn with weight exp(BETA*L/H), then mutate with probability mu */
+  function updateGeneration(st, mu) {
+    var rng = st.rng, cum = new Float64Array(N), tot = 0, i;
+    for (i = 0; i < N; i++) { tot += Math.exp(BETA * st.L[i] / H); cum[i] = tot; }
+    var ns = new Uint8Array(N), nk = new Int8Array(N);
+    for (i = 0; i < N; i++) {
+      var u = rng() * tot, lo = 0, hi = N - 1;
+      while (lo < hi) { var mid = (lo + hi) >> 1; if (cum[mid] > u) hi = mid; else lo = mid + 1; }
+      ns[i] = st.strat[lo]; nk[i] = st.k[lo];
+    }
+    for (i = 0; i < N; i++) {
+      if (rng() < mu) { ns[i] = rng() < 0.5 ? 1 : 0; nk[i] = Math.floor(rng() * (2 * KMAX + 1)) - KMAX; }
+      st.strat[i] = ns[i]; st.k[i] = nk[i]; st.s[i] = 0; st.L[i] = 0;
+    }
+  }
+
+  /* closes the round. rs collects the return values of the phases; returns a record when a generation ends */
+  function endRound(st, mu, rs) {
+    rs.unaffiliated = countUnaffiliated(st);
+    rs.nC = countC(st); rs.meanK = meanK(st);
+    rs.generation = st.generation; rs.round = st.round + 1;
+    var acc = st.acc;
+    acc.partC += rs.playC; acc.partD += rs.playD; acc.rejected += rs.rejected; acc.expelled += rs.expelled + (rs.expelledAfter || 0); acc.rounds++;
+    st.round++;
+    var record = null;
+    if (st.round >= H) {
+      record = { generation: st.generation, cFreq: rs.nC / N, partC: acc.partC / (N * acc.rounds), partD: acc.partD / (N * acc.rounds),
+                 excluded: (acc.rejected + acc.expelled) / acc.rounds, meanK: rs.meanK };
+      updateGeneration(st, mu);
+      st.acc = { partC: 0, partD: 0, rejected: 0, expelled: 0, rounds: 0 };
+      st.generation++; st.round = 0;
+    }
+    return { generationEnded: record !== null, record: record };
+  }
+
+  /* runs one whole round. p = { inst, m, b, mu, eps, rule } (rule defaults to 'highest'; with 'members' the expulsion
+     after the game adds testedAfter and expelledAfter to the return values) */
+  function runRound(st, p) {
+    var rs = {}, o, key, rule = p.rule || 'highest';
+    var parts = [phaseMigration(st, p.m), phasePlacement(st), phaseSelection(st, p.inst, rule), phaseGame(st, p.b)];
+    for (var q = 0; q < parts.length; q++) { o = parts[q]; for (key in o) rs[key] = o[key]; }
+    phaseScore(st, p.eps || 0);
+    if (rule === 'members') { o = phaseExpulsion(st, p.inst, rule); for (key in o) rs[key] = o[key]; }
+    var e = endRound(st, p.mu, rs);
+    rs.generationEnded = e.generationEnded; rs.record = e.record;
+    return rs;
+  }
+
+  return { N: N, CAP: CAP, H: H, create: create, phaseMigration: phaseMigration, phasePlacement: phasePlacement,
+           phaseSelection: phaseSelection, phaseGame: phaseGame, phaseScore: phaseScore, phaseExpulsion: phaseExpulsion, endRound: endRound,
+           runRound: runRound, countC: countC, meanK: meanK, countUnaffiliated: countUnaffiliated };
+})();
+if (typeof module !== 'undefined' && module.exports) module.exports = Model;
+</script>
+
+<script id="ui">
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var world = $('world'), ctx = world.getContext('2d');
+  var chart = $('chart'), cctx = chart.getContext('2d');
+  var stageEl = $('stage');
+  var N = Model.N, CAP = Model.CAP, ROUNDS = Model.H, TAU = Math.PI * 2;     /* CAP: players per table of the current run, set in init */
+  var cs = getComputedStyle(document.documentElement);
+  function tok(n) { return cs.getPropertyValue(n).trim(); }
+  var COL = { ink: tok('--ink'), stage: tok('--stage'), stage2: tok('--stage-2'), coop: tok('--coop'), defect: tok('--defect'), away: tok('--away'), expel: tok('--expel'),
+              coopInk: tok('--coop-ink'), defectInk: tok('--defect-ink'), muted: tok('--muted'), rule: tok('--rule') };
+  var FONT = tok('--font') || 'system-ui, sans-serif';
+  function rgb(hex) { var n = parseInt(hex.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+  var RC = rgb(COL.coop), RD = rgb(COL.defect), RA = rgb(COL.away), RE = rgb(COL.expel);
+  function rgba(c, a) { return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a + ')'; }
+  function mix(t, a) {           /* 0 = all defectors, 1 = all cooperators */
+    return 'rgba(' + Math.round(RD[0] + (RC[0] - RD[0]) * t) + ',' + Math.round(RD[1] + (RC[1] - RD[1]) * t) + ',' + Math.round(RD[2] + (RC[2] - RD[2]) * t) + ',' + a + ')';
+  }
+  var PALE = [214, 228, 232];
+  var reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  var DUR = { slow: 900, normal: 420, fast: 140 };            /* time per phase in ms */
+  var INST_NOTE = { '00': 'Nobody is screened.', '10': 'Newcomers are screened when they take a seat.',
+                    '01': 'Sitting members are screened every round.', '11': 'Newcomers and sitting members are both screened.' };
+  var INST_SHORT = { '00': 'No screening', '10': 'Entry', '01': 'Expel', '11': 'Both' };
+  var RULE_SHORT = { highest: 'Highest stays', members: 'Members decide', record: 'All judge' };
+  var RULE_NOTE = {
+    highest: 'A screened player is excluded when their image score is below the average threshold of everyone at the table, themselves included. If this would exclude everyone at a table, those with the highest image score stay.',
+    members: 'Only sitting members judge: a newcomer is turned away when their image score is below the average threshold of the sitting members, and after the game a sitting member is expelled when their score is below the average threshold of the other sitting members. At a table without sitting members, everyone seated joins unscreened.',
+    record: 'A screened player is excluded when their image score is below the average threshold of the other players at the table. A table can be left with nobody.' };
+  var LEARN = 6;                                              /* phases 0-4 every round, 5 expulsion after the game (rule "members" only), 6 learning */
+
+  var st = null, P = null, PR = null, lay = null, anim = null, animT = 0;
+  var px = new Float32Array(N), py = new Float32Array(N), pr = new Float32Array(N);
+  var fx = new Float32Array(N), fy = new Float32Array(N), fr = new Float32Array(N);
+  var tx = new Float32Array(N), ty = new Float32Array(N), tr = new Float32Array(N);
+  var flow = new Uint8Array(N);                               /* 1 left by choice, 2 took a seat, 3 turned away, 4 expelled */
+  var prevStrat = new Uint8Array(N), blend = 1;
+  var accShare = new Float32Array(80), accOcc = new Float32Array(80), tableOcc = new Float32Array(80);    /* one entry per table, up to 70 tables */
+  var tableGlow = new Float32Array(80), tableMix = new Float32Array(80);
+  var pool = [], snaps = [], snapStride = 1, events = [];
+  var poolAvg = 0, poolShown = '0', lastText = 0, lastTape = 0;
+  var phaseIdx = 0, roundInfo = null, lastRound = null;
+  var running = false, steps = 0, speed = 'normal', lapseOn = false;
+  var dirty = true, chartDirty = true, lastWidth = 0, lastH = 0, lastDesk = false;
+  var series = null;
+
+  /* ----- layout ----- */
+  function isDesk() { return !!(window.matchMedia && window.matchMedia('(min-width: 960px)').matches); }
+  function boxWidth() {                                      /* the width inside the padding of the board */
+    var c = getComputedStyle(stageEl);
+    return Math.floor((stageEl.clientWidth || 0) - (parseFloat(c.paddingLeft) || 0) - (parseFloat(c.paddingRight) || 0));
+  }
+  /* layout:begin. Pure functions of the board geometry; test_model.js evaluates this block to check it for overlaps. */
+  function seatReach(r) {                                    /* how far a player reaches from its centre, the ring of a newcomer included */
+    var ring = Math.min(2.8, Math.max(1.2, 0.4 * r)), lw = Math.min(1.4, Math.max(0.8, 0.2 * r));
+    return { ring: ring, lw: lw, e: r + ring + lw / 2 };
+  }
+  function ringMin(r, cap) {                                 /* the smallest radius of the circle of seats at which neighbouring players stay apart */
+    var e = seatReach(r).e;
+    return Math.max((e + 0.75) / (cap >= 3 ? Math.sin(Math.PI / cap) : 1), e + 3);
+  }
+  function fitR(s, cap) {                                    /* the largest player radius for which a table fits a square of side s */
+    var lo = 0, hi = 40, j, mid;
+    for (j = 0; j < 40; j++) { mid = (lo + hi) / 2; if (ringMin(mid, cap) + seatReach(mid).e <= s / 2 - 1.5) lo = mid; else hi = mid; }
+    return lo;
+  }
+  /* W: width of the board, desk: two-column layout, G: tables, cap: players per table, availH: height the board may take on the desktop (0 = no limit) */
+  function boardGeometry(W, desk, G, cap, availH) {
+    var narrow = W < 560, pad = narrow ? 8 : 16, cols, rows, cell, r, R, rowH, pr, ring, lw, Ri, oR, c, v3 = false;
+    if (cap === 5) {                                         /* five players a table: the arrangement of version 3, unchanged */
+      cols = desk ? (G === 28 ? 7 : (G === 16 ? 4 : 5)) : (G === 16 ? 4 : (G === 20 ? 5 : (W >= 420 ? 6 : 4)));   /* layout A: five tables a row for 20 tables */
+      rows = Math.ceil(G / cols);
+      cell = (W - pad * 2) / cols;
+      r = Math.max(6, Math.min(desk ? 16 : 13, cell * 0.105));
+      R = Math.min(cell * 0.5 - r - 5, desk ? 56 : 40);
+      rowH = 2 * (R + r) + (narrow ? 12 : 18);
+      pr = r; ring = 2.8; lw = 1.4; Ri = Math.max(5, R - r - 3); oR = R;
+      v3 = 2 * R * Math.sin(Math.PI / 5) >= 2 * (r + ring + lw / 2);   /* kept only where neighbouring players stay apart */
+    }
+    if (!v3) {                                               /* other sizes: the number of columns that gives the largest players */
+      pr = desk ? 8 : 6;
+      var poolH0 = 26 + 2 * (2 * pr + 5) + 6;
+      var Hb = availH > 0 ? Math.max(120, availH - (2 * pad + 4 + poolH0)) : Math.max(260, 1.15 * (W - pad * 2));
+      var rmax = desk ? 16 : 13, best = null;
+      for (c = 1; c <= G; c++) {
+        var rw = Math.ceil(G / c), cw = (W - pad * 2) / c, s = Math.min(cw, Hb / rw), rc = Math.min(rmax, 0.85 * fitR(s, cap));
+        if (!best || rc > best.r * 1.02 || (rc >= best.r * 0.98 && rw * s < best.h)) best = { c: c, rows: rw, cw: cw, s: s, r: rc, h: rw * s };
+      }
+      cols = best.c; rows = best.rows; cell = best.cw; r = best.r;
+      var sr = seatReach(r), Rlo = ringMin(r, cap);
+      ring = sr.ring; lw = sr.lw;
+      R = Math.max(Rlo, Math.min(best.s / 2 - sr.e - 3.5, Math.max(Rlo * 1.3, desk ? 56 : 40)));
+      rowH = Math.min(best.s, 2 * (R + sr.e) + (narrow ? 6 : 10));
+      Ri = Math.max(2, R - sr.e - 1); oR = R + 0.6 * sr.e;
+    }
+    var tables = [], g, k;
+    for (g = 0; g < G; g++) {
+      var cx = pad + ((g % cols) + 0.5) * cell, cy = pad + (((g / cols) | 0) + 0.5) * rowH, seats = [];
+      for (k = 0; k < cap; k++) { var a = -Math.PI / 2 + k * 2 * Math.PI / cap; seats.push({ x: cx + R * Math.cos(a), y: cy + R * Math.sin(a) }); }
+      tables.push({ x: cx, y: cy, seats: seats });
+    }
+    var slot = 2 * pr + 5, poolW = W - pad * 2, poolRows = 2;
+    var perRow = Math.max(1, Math.floor((poolW - 12) / slot));
+    var poolY = pad + rows * rowH + 4, poolH = 26 + poolRows * slot + 6, HH = Math.ceil(poolY + poolH + pad);
+    return { W: W, HH: HH, tables: tables, cols: cols, rows: rows, r: r, R: R, Ri: Ri, oR: oR, ring: ring, lw: lw, pr: pr,
+             slot: slot, perRow: perRow, poolRows: poolRows, pool: { x: pad, y: poolY, w: poolW, h: poolH } };
+  }
+  /* layout:end */
+  function geometry(W, desk, availH) {
+    var lo = boardGeometry(W, desk, st.G, CAP, availH);
+    lo.dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    return lo;
+  }
+  function computeLayout() {
+    var box = Math.max(260, boxWidth() || 320), desk = isDesk(), W = box, avail = 0;
+    if (desk) {                                              /* desktop: as large as the column allows while the board fits the window height */
+      var chrome = (stageEl.offsetHeight || 0) - (world.offsetHeight || 0) + 32;
+      avail = Math.max(360, (window.innerHeight || 800) - chrome);
+    }
+    lay = geometry(W, desk, avail);
+    if (desk) while (lay.HH > avail && W > 360) { W -= 8; lay = geometry(W, desk, avail); }
+    world.width = Math.round(W * lay.dpr); world.height = Math.round(lay.HH * lay.dpr); world.style.height = lay.HH + 'px';
+    world.style.width = W < box ? W + 'px' : '';
+    lastWidth = box; lastH = window.innerHeight || 0; lastDesk = desk;
+  }
+  function poolPos(idx, count) {
+    var p = lay.pool, slot = lay.slot, perRow = lay.perRow, rr = lay.pr;
+    if (count > perRow * lay.poolRows) { perRow = Math.ceil(count / lay.poolRows); slot = (p.w - 12) / perRow; rr = Math.max(2.2, Math.min(lay.pr, slot / 2 - 1.2)); }
+    return { x: p.x + 6 + ((idx % perRow) + 0.5) * slot, y: p.y + 26 + (((idx / perRow) | 0) + 0.5) * lay.slot, r: rr };
+  }
+  function syncPool() {
+    var i, keep = [], inPool = new Uint8Array(N);
+    for (i = 0; i < pool.length; i++) if (st.group[pool[i]] < 0) { keep.push(pool[i]); inPool[pool[i]] = 1; }
+    for (i = 0; i < N; i++) if (st.group[i] < 0 && !inPool[i]) keep.push(i);
+    pool = keep;
+  }
+  function setTargets() {
+    var i, cnt = pool.length;
+    for (i = 0; i < N; i++) if (st.group[i] >= 0) { var s = lay.tables[st.group[i]].seats[st.seat[i]]; tx[i] = s.x; ty[i] = s.y; tr[i] = lay.r; }
+    for (i = 0; i < cnt; i++) { var p = poolPos(i, cnt), a = pool[i]; tx[a] = p.x; ty[a] = p.y; tr[a] = p.r; }
+  }
+  function snap() { px.set(tx); py.set(ty); pr.set(tr); }
+
+  /* ----- model steps ----- */
+  function params() { return { inst: P.inst, m: P.m, b: P.b, mu: P.mu, eps: P.eps, rule: P.rule }; }
+  function lastPhase() { return PR && PR.rule === 'members' ? 5 : 4; }   /* the last model phase of the current round */
+  function showRail() { $('ph5').hidden = !(PR && PR.rule === 'members'); }
+  function runPhase(idx) {
+    var o = null, key;
+    if (idx === 0) { var np = params(); if (PR) noteChange(PR, np); PR = np; roundInfo = {}; showRail(); o = Model.phaseMigration(st, PR.m); }
+    else if (idx === 1) o = Model.phasePlacement(st);
+    else if (idx === 2) o = Model.phaseSelection(st, PR.inst, PR.rule);
+    else if (idx === 3) o = Model.phaseGame(st, PR.b);
+    else if (idx === 4) Model.phaseScore(st, PR.eps);
+    else o = Model.phaseExpulsion(st, PR.inst, PR.rule);
+    if (o) for (key in o) roundInfo[key] = o[key];
+  }
+  function execPhase(idx) {
+    var i, g;
+    runPhase(idx); flow.fill(0);
+    if (idx === 0) { for (i = 0; i < N; i++) if (st.moved[i]) flow[i] = 1; }
+    else if (idx === 1) { for (i = 0; i < N; i++) if (st.newcomer[i]) flow[i] = 2; }
+    else if (idx === 2) { for (i = 0; i < N; i++) if (st.excluded[i]) flow[i] = st.excluded[i] === 1 ? 3 : 4; }
+    else if (idx === 3) { for (g = 0; g < st.G; g++) if (st.gameHeld[g]) tableGlow[g] = 1; }
+    else if (idx === 5) { for (i = 0; i < N; i++) if (st.excluded[i] === 2) flow[i] = 4; }
+  }
+  function noteChange(a, b) {                               /* a flag on the record when a rule or parameter changes */
+    if (st.generation === 1 && st.round === 0) {             /* nothing played yet: the first flag shows the settings the run starts with */
+      events[0].label = INST_SHORT[b.inst] + ', ' + RULE_SHORT[b.rule]; chartDirty = true; return;
+    }
+    var parts = [];
+    if (a.inst !== b.inst) parts.push(INST_SHORT[b.inst]);
+    if (a.rule !== b.rule) parts.push(RULE_SHORT[b.rule]);
+    if (a.m !== b.m) parts.push('q ' + b.m.toFixed(2));
+    if (a.b !== b.b) parts.push('b ' + b.b.toFixed(2));
+    if (a.eps !== b.eps) parts.push('\u03b5 ' + b.eps.toFixed(2));
+    if (a.mu !== b.mu) parts.push('\u03bc ' + b.mu.toFixed(3));
+    if (!parts.length) return;
+    events.push({ gen: st.generation + st.round / ROUNDS, label: parts.join(', ') });
+    if (events.length > 60) events.splice(1, 1);
+    chartDirty = true;
+  }
+  function captureSnap() {                                   /* a timestamped picture of the tables, kept on the record */
+    var gen = st.generation, g, k, i;
+    if (gen !== 1 && gen % snapStride !== 0) return;
+    var d = new Float32Array(st.G);
+    for (g = 0; g < st.G; g++) { var n = 0, nc = 0; for (k = 0; k < CAP; k++) { i = st.seats[g * CAP + k]; if (i >= 0) { n++; nc += st.strat[i]; } } d[g] = n ? nc / n : -1; }
+    snaps.push({ gen: gen, d: d });
+    if (snaps.length > 200) { snaps = snaps.filter(function (x, j) { return j % 2 === 0; }); snapStride *= 2; }
+  }
+  function closeRound(quiet) {
+    if (st.round + 1 >= ROUNDS) captureSnap();
+    prevStrat.set(st.strat);
+    var res = Model.endRound(st, PR.mu, roundInfo);
+    lastRound = roundInfo;
+    if (res.generationEnded) pushRecord(res.record);
+    if (!quiet) { updateReadouts(); updateHud(); }
+    return res.generationEnded;
+  }
+  function pushRecord(rec) {
+    var s = series;
+    s.acc[0] += rec.cFreq; s.acc[1] += rec.partC; s.acc[2] += rec.partD; s.cnt++; s.last = rec.generation;
+    if (s.cnt < s.stride) return;
+    s.c.push(s.acc[0] / s.cnt); s.pc.push(s.acc[1] / s.cnt); s.pd.push(s.acc[2] / s.cnt); s.g.push(rec.generation); s.acc = [0, 0, 0]; s.cnt = 0;
+    if (s.c.length > 1200) {                                /* halve the resolution */
+      ['c', 'pc', 'pd'].forEach(function (k) { var a = s[k], b = [], j; for (j = 0; j + 1 < a.length; j += 2) b.push((a[j] + a[j + 1]) / 2); s[k] = b; });
+      s.g = s.g.filter(function (x, j) { return j % 2 === 1; });
+      s.stride *= 2;
+    }
+    chartDirty = true;
+  }
+
+  /* ----- stepwise play ----- */
+  function caption(idx) {
+    var ri = roundInfo || {};
+    if (idx === 0) return ri.moved ? ri.moved + (ri.moved === 1 ? ' member leaves by choice' : ' members leave by choice') : 'Nobody leaves by choice';
+    if (idx === 1) return ri.seated + ' take a seat' + (ri.waiting ? ', ' + ri.waiting + ' wait for one' : '') + (ri.vacant ? ', ' + ri.vacant + ' seats stay empty' : '');
+    if (idx === 2) {
+      if (PR.rule === 'members') return PR.inst.charAt(0) === '1' ? ri.rejected + ' turned away at entry' : 'Nobody is screened before the game';
+      return PR.inst === '00' ? 'Nobody is screened' : ri.rejected + ' turned away at entry, ' + ri.expelled + ' expelled';
+    }
+    if (idx === 3) return ri.games + ' of ' + st.G + ' tables play, with ' + ri.playC + ' cooperators and ' + ri.playD + ' defectors';
+    if (idx === 4) return 'Contributors gain a point of image score, free riders lose one';
+    if (idx === 5) return PR.inst.charAt(1) === '1' ? ri.expelledAfter + ' expelled after the game' : 'Nobody is screened after the game';
+    return 'Players copy the strategies of higher earners. Scores reset.';
+  }
+  function setRail(idx) { for (var j = 0; j <= LEARN; j++) $('ph' + j).className = j === idx ? 'on' : ''; }
+  function startAnim(now, phase) {
+    fx.set(px); fy.set(py); fr.set(pr);
+    syncPool(); setTargets();
+    anim = { t0: now, dur: DUR[speed] || DUR.normal, phase: phase }; animT = 0;
+  }
+  function advance(now) {
+    if (phaseIdx > lastPhase()) phaseIdx = 0;
+    var ph = phaseIdx;
+    execPhase(ph); setRail(ph); $('cNote').textContent = caption(ph);
+    startAnim(now, ph); updateHud();
+  }
+  function ease(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
+  function interpolate(t) {
+    var e = reduce ? 1 : ease(t), i;
+    for (i = 0; i < N; i++) {
+      var dx = tx[i] - fx[i], dy = ty[i] - fy[i];
+      var bend = (Math.abs(dx) + Math.abs(dy) > 40) ? Math.sin(Math.PI * e) * 0.1 : 0;
+      px[i] = fx[i] + dx * e - dy * bend; py[i] = fy[i] + dy * e + dx * bend; pr[i] = fr[i] + (tr[i] - fr[i]) * e;
+    }
+    animT = t; if (anim.phase === LEARN) blend = t;
+  }
+  function finishAnim(now) {
+    var ph = anim.phase, last = lastPhase(); snap(); anim = null; dirty = true;
+    if (ph < last) { phaseIdx = ph + 1; return; }
+    if (ph === last && closeRound(false)) {                  /* a generation ended: show the learning step */
+      blend = 0; setRail(LEARN); $('cNote').textContent = caption(LEARN);
+      startAnim(now, LEARN); return;
+    }
+    blend = 1; phaseIdx = 0;
+  }
+  function settle() {                                        /* finish whatever is on screen at once */
+    if (!anim) return;
+    var ph = anim.phase, last = lastPhase(); anim = null; blend = 1;
+    if (ph < last) phaseIdx = ph + 1; else { if (ph === last) closeRound(true); phaseIdx = 0; }
+  }
+
+  /* ----- time-lapse ----- */
+  function quietRound() {
+    var g, k, i, ph;
+    if (phaseIdx > lastPhase()) phaseIdx = 0;
+    for (ph = phaseIdx; ph <= lastPhase(); ph++) runPhase(ph);     /* lastPhase is read again after phase 0 sets the rule of the round */
+    for (g = 0; g < st.G; g++) for (k = 0; k < CAP; k++) { i = st.seats[g * CAP + k]; if (i >= 0) { accOcc[g]++; accShare[g] += st.strat[i]; } }
+    phaseIdx = 0;
+    return closeRound(true);
+  }
+  function tableState() {                                    /* start the overview from the tables as they are */
+    var g, k, i;
+    for (g = 0; g < st.G; g++) {
+      var n = 0, nc = 0;
+      for (k = 0; k < CAP; k++) { i = st.seats[g * CAP + k]; if (i >= 0) { n++; nc += st.strat[i]; } }
+      tableOcc[g] = n / CAP; if (n) tableMix[g] = nc / n;
+    }
+    poolAvg = Model.countUnaffiliated(st); poolShown = String(Math.round(poolAvg));
+  }
+  function lapse(now) {
+    settle();
+    if (!lapseOn) { lapseOn = true; setRail(-1); $('cNote').textContent = 'Time-lapse. Each table shows its share of cooperators.'; tableState(); lastText = 0; }
+    var t0 = performance.now(), gens = 0, rounds = 0, accPool = 0, g;
+    accShare.fill(0); accOcc.fill(0);
+    do { if (quietRound()) gens++; rounds++; accPool += lastRound.unaffiliated; } while (performance.now() - t0 < 11 && gens < 8);
+    for (g = 0; g < st.G; g++) {
+      if (accOcc[g] > 0) tableMix[g] += 0.1 * (accShare[g] / accOcc[g] - tableMix[g]);
+      tableOcc[g] += 0.1 * (accOcc[g] / (rounds * CAP) - tableOcc[g]);
+    }
+    poolAvg += 0.1 * (accPool / rounds - poolAvg);
+    if (now - lastText > 500) { lastText = now; updateHud(); updateReadouts(); poolShown = String(Math.round(poolAvg)); }
+    dirty = true;
+  }
+
+  /* ----- drawing ----- */
+  function rrect(c, x, y, w, h, rad) {
+    c.beginPath(); c.moveTo(x + rad, y); c.arcTo(x + w, y, x + w, y + h, rad); c.arcTo(x + w, y + h, x, y + h, rad);
+    c.arcTo(x, y + h, x, y, rad); c.arcTo(x, y, x + w, y, rad); c.closePath();
+  }
+  function glyph(x, y, r, coop, al) {
+    ctx.globalAlpha = al; ctx.fillStyle = coop ? COL.coop : COL.defect; ctx.beginPath();
+    if (coop) ctx.arc(x, y, r, 0, TAU);
+    else { var h = r * 1.18; ctx.moveTo(x, y - h); ctx.lineTo(x + h, y); ctx.lineTo(x, y + h); ctx.lineTo(x - h, y); ctx.closePath(); }
+    ctx.fill(); ctx.globalAlpha = 1;
+  }
+  function fmtK(v) { return (v < -0.05 ? '−' : '') + Math.abs(v).toFixed(1); }
+  function drawOverview() {                                  /* time-lapse: one disc per table, no individual players */
+    var d = lay.dpr, W = lay.W, HH = lay.HH, R = lay.oR, g, p = lay.pool;
+    ctx.setTransform(d, 0, 0, d, 0, 0);
+    ctx.fillStyle = COL.stage; ctx.fillRect(0, 0, W, HH);
+    ctx.fillStyle = COL.stage2; rrect(ctx, p.x, p.y, p.w, p.h, 12); ctx.fill();
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.font = '500 12px ' + FONT;
+    ctx.fillStyle = 'rgba(226,238,240,0.7)'; ctx.fillText('Unaffiliated', p.x + 10, p.y + 14);
+    var lw = ctx.measureText('Unaffiliated ').width;
+    ctx.font = '700 12px ' + FONT; ctx.fillStyle = '#fff'; ctx.fillText(poolShown, p.x + 10 + lw + 2, p.y + 14);
+    var bw = p.w - 20, frac = Math.max(0, Math.min(1, poolAvg / N));
+    ctx.fillStyle = 'rgba(226,238,240,0.14)'; rrect(ctx, p.x + 10, p.y + 32, bw, 8, 4); ctx.fill();
+    if (frac > 0.004) { ctx.fillStyle = 'rgba(226,238,240,0.72)'; rrect(ctx, p.x + 10, p.y + 32, Math.max(8, bw * frac), 8, 4); ctx.fill(); }
+    for (g = 0; g < st.G; g++) {
+      var t = lay.tables[g];
+      ctx.beginPath(); ctx.arc(t.x, t.y, R, 0, TAU); ctx.fillStyle = mix(tableMix[g], 0.12 + 0.8 * Math.min(1, tableOcc[g])); ctx.fill();
+      ctx.strokeStyle = 'rgba(226,238,240,0.16)'; ctx.lineWidth = 1; ctx.stroke();
+    }
+  }
+  function draw() {
+    if (lapseOn) { drawOverview(); return; }
+    var d = lay.dpr, W = lay.W, HH = lay.HH, r0 = lay.r, R = lay.R, g, i, k, p = lay.pool;
+    ctx.setTransform(d, 0, 0, d, 0, 0);
+    ctx.fillStyle = COL.stage; ctx.fillRect(0, 0, W, HH);
+    ctx.fillStyle = COL.stage2; rrect(ctx, p.x, p.y, p.w, p.h, 12); ctx.fill();
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.font = '500 12px ' + FONT;
+    ctx.fillStyle = 'rgba(226,238,240,0.7)'; ctx.fillText('Unaffiliated', p.x + 10, p.y + 14);
+    var lw = ctx.measureText('Unaffiliated ').width;
+    ctx.font = '700 12px ' + FONT; ctx.fillStyle = '#fff'; ctx.fillText(String(pool.length), p.x + 10 + lw + 2, p.y + 14);
+
+    var Ri = lay.Ri;
+    for (g = 0; g < st.G; g++) {
+      var t = lay.tables[g], n = 0, nc = 0, sumk = 0;
+      for (k = 0; k < CAP; k++) { i = st.seats[g * CAP + k]; if (i >= 0) { n++; nc += st.strat[i]; sumk += st.k[i]; } }
+      ctx.strokeStyle = 'rgba(226,238,240,0.10)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(t.x, t.y, R, 0, TAU); ctx.stroke();
+      ctx.beginPath(); ctx.arc(t.x, t.y, Ri, 0, TAU);
+      ctx.fillStyle = COL.stage2; ctx.fill();
+      var gl = tableGlow[g];
+      if (gl > 0.02 && !lapseOn) {
+        ctx.strokeStyle = mix(st.gameN[g] ? st.gameC[g] / st.gameN[g] : 0, 0.9 * gl); ctx.lineWidth = 1.5 + 3 * gl;
+        ctx.beginPath(); ctx.arc(t.x, t.y, Ri + 1 + (1 - gl) * 3, 0, TAU); ctx.stroke();
+      }
+      ctx.fillStyle = 'rgba(226,238,240,0.18)';
+      for (k = 0; k < CAP; k++) if (st.seats[g * CAP + k] < 0) { ctx.beginPath(); ctx.arc(t.seats[k].x, t.seats[k].y, Math.max(1.6, r0 * 0.22), 0, TAU); ctx.fill(); }
+      if (!lapseOn && Ri >= 9) {
+        ctx.textAlign = 'center';
+        if (st.gameHeld[g]) { ctx.fillStyle = '#fff'; ctx.font = '700 ' + Math.min(26, Math.round(Ri * 0.64)) + 'px ' + FONT; ctx.fillText(st.gameC[g] + '/' + st.gameN[g], t.x, t.y + 0.5); }
+        else if (n) { ctx.fillStyle = 'rgba(226,238,240,0.5)'; ctx.font = '500 ' + Math.min(24, Math.round(Ri * 0.58)) + 'px ' + FONT; ctx.fillText(fmtK(sumk / n), t.x, t.y + 0.5); }
+      }
+    }
+    if (anim && (anim.phase <= 2 || anim.phase === 5) && !reduce) {   /* paths of the players moving in this phase */
+      var a = Math.sin(Math.PI * Math.min(1, animT));
+      for (i = 0; i < N; i++) {
+        var f = flow[i]; if (!f) continue;
+        ctx.strokeStyle = f === 1 ? rgba(PALE, 0.5 * a) : f === 2 ? rgba(PALE, 0.24 * a) : f === 3 ? rgba(RA, 0.6 * a) : rgba(RE, 0.62 * a);
+        ctx.lineWidth = f >= 3 ? 1.7 : 1; ctx.setLineDash(f === 3 ? [5, 4] : f === 2 ? [2, 4] : []);
+        ctx.beginPath(); ctx.moveTo(fx[i], fy[i]); ctx.lineTo(px[i], py[i]); ctx.stroke();
+      }
+      ctx.setLineDash([]);
+    }
+    var showNum = !lapseOn && speed !== 'fast';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    for (i = 0; i < N; i++) {
+      var x = px[i], y = py[i], rr = pr[i], seated = st.group[i] >= 0;
+      var al = (!seated && st.excluded[i] && !lapseOn) ? 0.5 : 1;
+      if (blend < 1 && prevStrat[i] !== st.strat[i]) { glyph(x, y, rr, prevStrat[i], al * (1 - blend)); glyph(x, y, rr, st.strat[i], al * blend); }
+      else glyph(x, y, rr, st.strat[i], al);
+      if (seated && st.newcomer[i] && !lapseOn) { ctx.strokeStyle = 'rgba(255,255,255,0.92)'; ctx.lineWidth = lay.lw; ctx.beginPath(); ctx.arc(x, y, rr + lay.ring, 0, TAU); ctx.stroke(); }
+      if (showNum && rr >= 7) {
+        var sc = st.s[i];
+        ctx.globalAlpha = al; ctx.fillStyle = COL.stage; ctx.font = '700 ' + Math.round(rr * 1.12) + 'px ' + FONT;
+        ctx.fillText(sc < 0 ? '−' + (-sc) : String(sc), x, y + 0.5); ctx.globalAlpha = 1;
+      }
+    }
+  }
+  function niceStep(span, target) {
+    var raw = Math.max(1, span) / target, mag = Math.pow(10, Math.floor(Math.log(raw) / Math.LN10)), n = raw / mag;
+    return Math.max(1, Math.round((n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * mag));
+  }
+  function fmtGen(v) { return Math.round(v).toLocaleString('en-US'); }
+  function drawThumb(sn, x, y, size) {
+    var G = sn.d.length, cols = G === 28 ? 7 : (G === 16 ? 4 : (G === 20 ? 5 : Math.ceil(Math.sqrt(G)))), rows = Math.ceil(G / cols), g;
+    var cw = (size - 8) / cols, ch = (size - 8) / rows, rad = Math.min(cw, ch) * 0.36;
+    cctx.fillStyle = COL.stage; rrect(cctx, x, y, size, size, 7); cctx.fill();
+    for (g = 0; g < G; g++) {
+      cctx.fillStyle = sn.d[g] < 0 ? 'rgba(226,238,240,0.16)' : mix(sn.d[g], 1);
+      cctx.beginPath(); cctx.arc(x + 4 + ((g % cols) + 0.5) * cw, y + 4 + (((g / cols) | 0) + 0.5) * ch, rad, 0, TAU); cctx.fill();
+    }
+  }
+  function drawChart() {
+    var W = Math.max(240, Math.floor(chart.clientWidth || 300)), HC = 140, d = Math.min(window.devicePixelRatio || 1, 2.5);
+    if (chart.width !== Math.round(W * d) || chart.height !== Math.round(HC * d)) { chart.width = Math.round(W * d); chart.height = Math.round(HC * d); chart.style.height = HC + 'px'; }
+    cctx.setTransform(d, 0, 0, d, 0, 0); cctx.clearRect(0, 0, W, HC);
+    cctx.font = '400 10.5px ' + FONT;
+    var L = Math.max(30, Math.ceil(cctx.measureText('100%').width) + 9);          /* room for the widest axis label */
+    var RM = 8, T = 80, B = 20, w = W - L - RM, h = HC - T - B, n = series.c.length, j, q;
+    var last = Math.max(2, series.last);
+    function X(gen) { return L + w * (Math.max(1, Math.min(last, gen)) - 1) / (last - 1); }
+    function Y(v) { return T + h * (1 - Math.max(0, Math.min(1, v))); }
+    cctx.textBaseline = 'middle'; cctx.textAlign = 'right'; cctx.lineWidth = 1;
+    [0, 0.5, 1].forEach(function (v) {
+      var y = Math.round(Y(v)) + 0.5;
+      cctx.strokeStyle = COL.rule; cctx.beginPath(); cctx.moveTo(L, y); cctx.lineTo(L + w, y); cctx.stroke();
+      cctx.fillStyle = COL.muted; cctx.fillText(Math.round(v * 100) + '%', L - 5, y);
+    });
+    cctx.textBaseline = 'alphabetic';
+    if (!n) { cctx.textAlign = 'center'; cctx.fillStyle = COL.muted; cctx.fillText('The record starts after the first generation', L + w / 2, T + h * 0.3); return; }
+
+    var step = niceStep(last - 1, Math.max(2, Math.floor(w / 84))), tk;            /* generation ticks */
+    cctx.textAlign = 'center'; cctx.fillStyle = COL.muted;
+    for (tk = step; tk <= last; tk += step) {
+      var xt = Math.round(X(tk)) + 0.5;
+      cctx.strokeStyle = COL.rule; cctx.beginPath(); cctx.moveTo(xt, T); cctx.lineTo(xt, T + h + 4); cctx.stroke();
+      if (xt < L + w - 14) cctx.fillText(fmtGen(tk), xt, HC - 4);
+    }
+    cctx.textAlign = 'left'; cctx.fillText('Gen.', 0, HC - 4);
+
+    function trace(arr, color, width) {
+      cctx.strokeStyle = color; cctx.lineWidth = width; cctx.lineJoin = 'round'; cctx.beginPath();
+      for (j = 0; j < n; j++) { if (j) cctx.lineTo(X(series.g[j]), Y(arr[j])); else cctx.moveTo(X(series.g[j]), Y(arr[j])); }
+      cctx.stroke();
+    }
+    cctx.beginPath(); cctx.moveTo(X(series.g[0]), Y(0)); for (j = 0; j < n; j++) cctx.lineTo(X(series.g[j]), Y(series.pc[j])); cctx.lineTo(X(series.g[n - 1]), Y(0)); cctx.closePath();
+    cctx.fillStyle = 'rgba(10,133,115,0.18)'; cctx.fill();
+    trace(series.pd, COL.defectInk, 1.6); trace(series.c, COL.coopInk, 2.2);
+    cctx.fillStyle = COL.coopInk; cctx.beginPath(); cctx.arc(X(series.g[n - 1]), Y(series.c[n - 1]), 3.2, 0, TAU); cctx.fill();
+
+    var right = -1e9;                                                             /* flags: changes of rule or parameter */
+    cctx.font = '650 10.5px ' + FONT; cctx.textAlign = 'left';
+    for (q = 0; q < events.length; q++) {
+      var xe = Math.round(X(events[q].gen)) + 0.5, tw = cctx.measureText(events[q].label).width;
+      cctx.strokeStyle = COL.ink; cctx.lineWidth = 1; cctx.setLineDash([3, 3]); cctx.beginPath(); cctx.moveTo(xe, T - 12); cctx.lineTo(xe, T + h); cctx.stroke(); cctx.setLineDash([]);
+      var lx = Math.min(xe + 4, L + w - tw);
+      if (lx >= right + 6) { cctx.fillStyle = COL.ink; cctx.fillText(events[q].label, lx, T - 4); right = lx + tw; }
+    }
+
+    var size = 44, K = Math.max(1, Math.floor(w / 58)), used = {}, prev = -1e9;     /* snapshots, each with its generation */
+    cctx.font = '400 10.5px ' + FONT; cctx.textAlign = 'center';
+    for (j = 0; j < K; j++) {
+      var target = 1 + (last - 1) * (j + 0.5) / K, best = null, bd = Infinity;
+      for (q = 0; q < snaps.length; q++) { var dd = Math.abs(snaps[q].gen - target); if (dd < bd) { bd = dd; best = snaps[q]; } }
+      if (!best || used[best.gen]) continue;
+      var cx = Math.max(L + size / 2, Math.min(L + w - size / 2, X(best.gen)));
+      if (cx - prev < size + 8) continue;
+      used[best.gen] = 1; prev = cx;
+      drawThumb(best, cx - size / 2, 2, size);
+      cctx.fillStyle = COL.muted; cctx.fillText(fmtGen(best.gen), cx, 2 + size + 12);
+    }
+  }
+
+  /* ----- readouts ----- */
+  function pct(v) { return Math.round(100 * v) + '%'; }
+  function updateHud() {
+    $('cGen').textContent = 'Generation ' + st.generation.toLocaleString('en-US');
+    $('cRound').textContent = 'Round ' + Math.min(st.round + 1, ROUNDS) + ' of ' + ROUNDS;
+    $('cFreq').textContent = pct(Model.countC(st) / N);
+  }
+  function updateReadouts() {
+    $('sC').textContent = pct(Model.countC(st) / N);
+    $('sUn').textContent = String(Model.countUnaffiliated(st));
+    var lr = lastRound;
+    $('sPC').textContent = lr ? pct(lr.playC / N) : '–'; $('sPD').textContent = lr ? pct(lr.playD / N) : '–';
+    $('sAway').textContent = lr ? String(lr.rejected) : '–'; $('sExp').textContent = lr ? String(lr.expelled + (lr.expelledAfter || 0)) : '–';
+  }
+
+  /* ----- controls ----- */
+  function radio(name) { return document.querySelector('input[name="' + name + '"]:checked').value; }
+  function readParams() {
+    P = { inst: radio('inst'), m: parseFloat($('m').value), b: parseFloat($('b').value), mu: parseFloat($('mu').value), eps: parseFloat($('eps').value), rule: $('rule').value };
+    $('mOut').textContent = P.m.toFixed(2); $('bOut').textContent = P.b.toFixed(2);
+    $('muOut').textContent = P.mu.toFixed(3); $('epsOut').textContent = P.eps.toFixed(2);
+    $('instNote').textContent = INST_NOTE[P.inst];
+    $('ruleNote').textContent = RULE_NOTE[P.rule];
+    var sp = radio('speed');
+    if (sp !== speed) { speed = sp; stageEl.classList.toggle('lapse', speed === 'lapse'); leaveLapse(); dirty = true; }
+  }
+  function leaveLapse() {
+    if (!lapseOn || (speed === 'lapse' && running)) return;
+    lapseOn = false; flow.fill(0); syncPool(); setTargets(); snap(); updateHud(); updateReadouts();
+    setRail(-1); $('cNote').textContent = running ? '' : 'Paused. Press Play or Step to continue.'; dirty = true; chartDirty = true;
+  }
+  function setPlayLabel() {
+    var bt = $('play'); bt.setAttribute('aria-label', running ? 'Pause' : 'Play'); bt.setAttribute('aria-pressed', running ? 'true' : 'false');
+  }
+  function togglePanel(btn, panel) {                         /* Parameters and Key open below the links */
+    var open = panel.hidden; panel.hidden = !open; btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (open && panel.scrollIntoView) panel.scrollIntoView({ block: 'nearest' });
+  }
+  function seatLabels() {                                    /* the number of tables follows the players per table */
+    Array.prototype.forEach.call($('seats').options, function (o) { var S = parseInt(o.value, 10); o.textContent = S + ', in ' + (S / CAP) + ' tables'; });
+  }
+  function init() {
+    readParams(); reserveHud();
+    var seed = (Date.now() ^ Math.floor(Math.random() * 0x7fffffff)) >>> 0;
+    CAP = parseInt($('tableCap').value, 10); seatLabels();
+    st = Model.create({ groups: parseInt($('seats').value, 10) / CAP, cap: CAP, initC: parseFloat($('init').value), seed: seed });
+    world.setAttribute('aria-label', 'Tables of up to ' + CAP + ' players, with unaffiliated players below. Circles are cooperators and diamonds are defectors.');
+    PR = params(); pool = []; snaps = []; snapStride = 1; events = [{ gen: 1, label: INST_SHORT[P.inst] + ', ' + RULE_SHORT[P.rule] }]; anim = null; phaseIdx = 0; steps = 0; blend = 1; roundInfo = null; lastRound = null; lapseOn = false;
+    series = { c: [], pc: [], pd: [], g: [], stride: 1, acc: [0, 0, 0], cnt: 0, last: 1 };
+    tableGlow.fill(0); tableMix.fill(0.5); tableOcc.fill(1); flow.fill(0); prevStrat.set(st.strat);
+    computeLayout(); syncPool(); setTargets(); snap();
+    showRail(); setRail(-1); $('cNote').textContent = 'Press Play, or Step through one phase at a time.';
+    updateHud(); updateReadouts(); dirty = true; chartDirty = true;
+  }
+  function relayout() {
+    if (!st) return;
+    var w = boxWidth(), desk = isDesk();
+    if (w && (w !== lastWidth || desk !== lastDesk || (desk && (window.innerHeight || 0) !== lastH))) { settle(); computeLayout(); syncPool(); setTargets(); snap(); dirty = true; }
+    reserveHud(); chartDirty = true;
+  }
+  function reserveHud() {                                    /* fix the width of changing numbers to their longest text, so no line rewraps during a run */
+    [['cGen', 'Generation 888,888'], ['cRound', 'Round 10 of 10'], ['cFreq', '100%']].forEach(function (x) {
+      var el = $(x[0]), keep = el.textContent;
+      el.style.minWidth = ''; el.textContent = x[1];
+      var w = el.getBoundingClientRect ? el.getBoundingClientRect().width : 0;
+      el.textContent = keep; if (w) el.style.minWidth = Math.ceil(w) + 'px';
+    });
+  }
+  $('play').addEventListener('click', function () { running = !running; steps = 0; setPlayLabel(); if (!running) leaveLapse(); });
+  $('step').addEventListener('click', function () { if (running) { running = false; setPlayLabel(); leaveLapse(); } steps = Math.min(steps + 1, 3); });
+  $('reset').addEventListener('click', function () { running = false; setPlayLabel(); init(); });
+  $('openParams').addEventListener('click', function () { togglePanel($('openParams'), $('params')); });
+  $('openKey').addEventListener('click', function () { togglePanel($('openKey'), $('keyPanel')); });
+  ['m', 'b', 'mu', 'eps'].forEach(function (id) { $(id).addEventListener('input', readParams); });
+  $('rule').addEventListener('change', readParams);           /* like the institution: applies from the next round, no restart */
+  Array.prototype.forEach.call(document.querySelectorAll('input[name="inst"], input[name="speed"]'), function (el) { el.addEventListener('change', readParams); });
+  $('tableCap').addEventListener('change', function () { running = false; setPlayLabel(); init(); });
+  $('seats').addEventListener('change', function () { running = false; setPlayLabel(); init(); });
+  $('init').addEventListener('change', function () { running = false; setPlayLabel(); init(); });
+  window.addEventListener('resize', relayout);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { reserveHud(); relayout(); dirty = true; chartDirty = true; });
+
+  function frame(now) {
+    var g;
+    if (speed === 'lapse' && running) lapse(now);
+    else if (anim) { var t = (now - anim.t0) / anim.dur; if (t >= 1) finishAnim(now); else { interpolate(t); dirty = true; } }
+    else if (running || steps > 0) { if (!running) steps--; advance(now); }
+    for (g = 0; g < st.G; g++) if (tableGlow[g] > 0.02) { tableGlow[g] *= 0.94; dirty = true; }
+    if (dirty) { dirty = false; draw(); }
+    if (chartDirty && (!lapseOn || now - lastTape > 400)) { chartDirty = false; lastTape = now; drawChart(); }
+    requestAnimationFrame(frame);
+  }
+  init();
+  requestAnimationFrame(frame);
+
+  /* read-only handle for automated checks */
+  window.__sim = { state: function () { return st; }, phase: function () { return phaseIdx; }, animating: function () { return !!anim; },
+                   series: function () { return series; }, last: function () { return lastRound; }, pool: function () { return pool.length; },
+                   rule: function () { return PR && PR.rule; }, events: function () { return events; } };
+})();
+</script>
+</body>
+</html>
