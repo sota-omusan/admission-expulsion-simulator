@@ -115,7 +115,7 @@ select{box-sizing:border-box;width:100%;height:var(--ctl-h);margin:0;border:var(
 select:hover{background-color:var(--btn-hover)}
 select:active{background-color:var(--btn-down)}
 select:disabled,select:disabled:hover{background-color:var(--paper);border-style:dashed;color:var(--muted);cursor:not-allowed}
-.readouts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px;margin:0}
+.readouts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 12px;margin:0}
 .readouts div{min-width:0}
 .readouts dt{font-size:12px;line-height:1.25;color:var(--muted);min-height:2.5em}
 .readouts dd{margin:2px 0 0;font-size:18px;line-height:1.1;font-weight:700;font-variant-numeric:tabular-nums}
@@ -139,7 +139,7 @@ select:disabled,select:disabled:hover{background-color:var(--paper);border-style
   #params h2,#params .two,#params .fine,#params .readouts{grid-column:1/-1}
   .field .name small{display:block}
   input[type=range]{height:28px}
-  .readouts{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 10px}
+  .readouts{gap:8px 10px}
 }
 </style>
 </head>
@@ -225,7 +225,7 @@ select:disabled,select:disabled:hover{background-color:var(--paper);border-style
     <div class="field"><div class="name"><label for="xrev">Expulsion review</label></div>
       <select id="xrev"><option value="every" selected>Every round</option><option value="defect">After a defection</option></select></div>
     <div class="field"><div class="name"><label for="choice">Leaving by choice</label></div>
-      <select id="choice"><option value="off" selected>Off</option><option value="on">On</option></select></div>
+      <select id="choice"><option value="off">Off</option><option value="on" selected>On</option></select></div>
     <div class="field"><div class="name"><label for="tableCap">Players per table</label></div>
       <select id="tableCap"><option value="2">2</option><option value="4">4</option><option value="5" selected>5</option><option value="10">10</option><option value="20">20</option></select></div>
     <div class="field"><div class="name"><label for="seats">Seats in total</label></div>
@@ -241,8 +241,9 @@ select:disabled,select:disabled:hover{background-color:var(--paper);border-style
     <div><dt>Defectors in a game</dt><dd id="sPD">–</dd></div>
     <div><dt>Turned away</dt><dd id="sAway">–</dd></div>
     <div><dt>Expelled</dt><dd id="sExp">–</dd></div>
-    <div><dt>Left by choice</dt><dd id="sLeft">–</dd></div>
     <div><dt>Reviews</dt><dd id="sRev">–</dd></div>
+    <div><dt>Declined</dt><dd id="sDecl">–</dd></div>
+    <div><dt>Left by choice</dt><dd id="sLeft">–</dd></div>
     <div><dt>Unaffiliated</dt><dd id="sUn">–</dd></div>
   </dl>
   <p class="fine">Shares count all 100 players. Game and exclusion figures refer to the last finished round.</p>
@@ -256,7 +257,7 @@ select:disabled,select:disabled:hover{background-color:var(--paper);border-style
     <li><svg width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="4" fill="#8aa0a4"/><circle cx="8" cy="8" r="7" fill="none" stroke="#13262c" stroke-width="1.5"/></svg>Joined this round</li>
     <li><svg width="24" height="16" aria-hidden="true"><line x1="1" y1="8" x2="23" y2="8" stroke="#b98a00" stroke-width="2.4" stroke-dasharray="5 4"/></svg>Turned away</li>
     <li><svg width="24" height="16" aria-hidden="true"><line x1="1" y1="8" x2="23" y2="8" stroke="#d6337f" stroke-width="2.4"/></svg>Expelled</li>
-    <li><svg width="24" height="16" aria-hidden="true"><line x1="2" y1="8" x2="22" y2="8" stroke="#13262c" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="0.5 4"/></svg>Left by choice</li>
+    <li><svg width="24" height="16" aria-hidden="true"><line x1="2" y1="8" x2="22" y2="8" stroke="#13262c" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="0.5 4"/></svg>Declined or left by choice</li>
   </ul>
   <p class="fine">The number on a player is their image score. The number in a table is the average threshold of its members, or, once the table has played, its cooperators out of its players. <span id="ruleNote">A screened player is excluded when their image score is below the average threshold of everyone at the table, themselves included. If this would exclude everyone at a table, those with the highest image score stay.</span></p>
   <ul class="key" aria-label="Record">
@@ -819,7 +820,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Model;
     if (events.length > 60) events.splice(1, 1);
     chartDirty = true;
   }
-  function firstLabel(p) { return INST_SHORT[p.inst] + ', ' + RULE_SHORT[p.rule] + (p.xrev === 'defect' ? ', ' + XREV_SHORT.defect : '') + (p.choice ? ', ' + CHOICE_SHORT[true] : ''); }   /* the settings a run starts with */
+  function firstLabel(p) { return INST_SHORT[p.inst] + ', ' + RULE_SHORT[p.rule] + (p.xrev === 'defect' ? ', ' + XREV_SHORT.defect : '') + (p.choice ? '' : ', ' + CHOICE_SHORT[false]); }   /* the settings a run starts with that differ from the defaults (version 7: leaving by choice is on by default) */
   function captureSnap() {                                   /* a timestamped picture of the tables, kept on the record */
     var gen = st.generation, g, k, i;
     if (gen !== 1 && gen % snapStride !== 0) return;
@@ -856,7 +857,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Model;
     if (idx === 0) return ri.moved ? ri.moved + (ri.moved === 1 ? ' member migrates' : ' members migrate') : 'Nobody migrates';
     if (idx === 1) return ri.seated + ' take a seat' + (ri.waiting ? ', ' + ri.waiting + ' wait for one' : '') + (ri.vacant ? ', ' + ri.vacant + ' seats stay empty' : '');
     if (idx === 2) {
-      var lc = PR.choice ? ', ' + (ri.declined + ri.exited) + ' left by choice' : '';
+      var lc = PR.choice ? ', ' + ri.declined + ' declined, ' + ri.exited + ' left by choice' : '';
       if (PR.rule === 'members') return (PR.inst.charAt(0) === '1' ? ri.rejected + ' turned away at entry' : 'Nobody is screened before the game') + lc;
       return (PR.inst === '00' ? 'Nobody is screened' : ri.rejected + ' turned away at entry, ' + ri.expelled + ' expelled') + lc;
     }
@@ -1109,7 +1110,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Model;
     var lr = lastRound;
     $('sPC').textContent = lr ? pct(lr.playC / N) : '–'; $('sPD').textContent = lr ? pct(lr.playD / N) : '–';
     $('sAway').textContent = lr ? String(lr.rejected) : '–'; $('sExp').textContent = lr ? String(lr.expelled + (lr.expelledAfter || 0)) : '–';
-    $('sLeft').textContent = lr ? String(lr.declined + lr.exited) : '–';
+    $('sDecl').textContent = lr ? String(lr.declined) : '–'; $('sLeft').textContent = lr ? String(lr.exited) : '–';
     $('sRev').textContent = lr ? String(lr.reviews + (lr.reviewsAfter || 0)) : '–';
   }
 
