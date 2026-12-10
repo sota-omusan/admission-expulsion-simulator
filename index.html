@@ -160,7 +160,7 @@ select:disabled,select:disabled:hover{background-color:var(--paper);border-style
 
 <div class="side">
 <section class="record" aria-label="Record by generation">
-  <canvas id="chart" role="img" aria-label="Record by generation: snapshots of the tables above the share of cooperators and of players in a game, with flags where a rule or parameter changed."></canvas>
+  <canvas id="chart" role="img" aria-label="Record by generation: snapshots of the tables above the share of cooperators, of players in a game and of empty tables, with flags where a rule or parameter changed."></canvas>
 </section>
 
 <section class="rule" aria-label="Who is screened">
@@ -245,8 +245,11 @@ select:disabled,select:disabled:hover{background-color:var(--paper);border-style
     <div><dt>Declined</dt><dd id="sDecl">–</dd></div>
     <div><dt>Left by choice</dt><dd id="sLeft">–</dd></div>
     <div><dt>Unaffiliated</dt><dd id="sUn">–</dd></div>
+    <div><dt>Empty tables</dt><dd id="sEmpty">–</dd></div>
+    <div><dt>Empty all generation</dt><dd id="sEmptyGen">–</dd></div>
+    <div><dt>Out all generation</dt><dd id="sOutGen">–</dd></div>
   </dl>
-  <p class="fine">Shares count all 100 players. Game and exclusion figures refer to the last finished round.</p>
+  <p class="fine">Shares count all 100 players. Game, exclusion and empty-table figures refer to the last finished round; the all-generation figures to the last finished generation.</p>
 </section>
 
 <section class="sheet" id="keyPanel" aria-label="Key" hidden>
@@ -264,6 +267,7 @@ select:disabled,select:disabled:hover{background-color:var(--paper);border-style
     <li><svg width="18" height="10" aria-hidden="true"><line x1="0" y1="5" x2="18" y2="5" stroke="#0a8573" stroke-width="3"/></svg>Cooperators</li>
     <li><svg width="18" height="10" aria-hidden="true"><rect x="0" y="1" width="18" height="9" fill="#0a8573" fill-opacity=".2"/></svg>Cooperators in a game</li>
     <li><svg width="18" height="10" aria-hidden="true"><line x1="0" y1="5" x2="18" y2="5" stroke="#cf540c" stroke-width="2"/></svg>Defectors in a game</li>
+    <li><svg width="18" height="10" aria-hidden="true"><line x1="0" y1="5" x2="18" y2="5" stroke="#1b7fbf" stroke-width="2" stroke-dasharray="4 3"/></svg>Empty tables</li>
   </ul>
   <p class="fine">Each snapshot shows the tables at that generation, coloured by their share of cooperators. Flags mark a change of rule or parameter.</p>
   <ol class="rail" aria-label="Phases of a round">
@@ -640,7 +644,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Model;
   var cs = getComputedStyle(document.documentElement);
   function tok(n) { return cs.getPropertyValue(n).trim(); }
   var COL = { ink: tok('--ink'), stageInk: tok('--stage-ink'), stage: tok('--stage'), stage2: tok('--stage-2'), coop: tok('--coop'), defect: tok('--defect'), away: tok('--away'), expel: tok('--expel'),
-              coopInk: tok('--coop-ink'), defectInk: tok('--defect-ink'), muted: tok('--muted'), rule: tok('--rule') };
+              focus: tok('--focus'), coopInk: tok('--coop-ink'), defectInk: tok('--defect-ink'), muted: tok('--muted'), rule: tok('--rule') };
   var FONT = tok('--font') || 'system-ui, sans-serif';
   function rgb(hex) { var n = parseInt(hex.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
   var RC = rgb(COL.coop), RD = rgb(COL.defect), RA = rgb(COL.away), RE = rgb(COL.expel), RL = rgb(COL.stageInk || '#e2eef0');
@@ -679,6 +683,34 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Model;
   var running = false, steps = 0, speed = 'normal', lapseOn = false;
   var dirty = true, chartDirty = true, lastWidth = 0, lastH = 0, lastDesk = false;
   var series = null;
+  /* version 8: tables without a seat holder and players without a seat, counted at the end of every round from st.seats and
+     st.group (after the last phase of the round, before Model.endRound, which does not move anyone). allEmpty[g] / allOut[i]
+     stay 1 while table g has had no seat holder / player i has had no seat at the end of every round of the generation so
+     far. The model is not changed: these counts live in the ui only. */
+  var mon = null;
+  function monitorReset() {
+    mon = { allEmpty: new Uint8Array(st.G).fill(1), allOut: new Uint8Array(N).fill(1), emptyCells: 0, cells: 0,
+            empty: null, emptyGen: null, outGen: null, record: null };
+  }
+  function monitorRound() {                                 /* once per round, at its end */
+    var g, k, n, e = 0, i;
+    for (g = 0; g < st.G; g++) {
+      for (n = 0, k = 0; k < CAP; k++) if (st.seats[g * CAP + k] >= 0) n++;
+      if (n === 0) e++; else mon.allEmpty[g] = 0;
+    }
+    for (i = 0; i < N; i++) if (st.group[i] >= 0) mon.allOut[i] = 0;
+    mon.empty = e; mon.emptyCells += e; mon.cells += st.G;
+  }
+  function monitorGeneration(rec) {                         /* at the end of a generation: the ui record of that generation */
+    var g, i, eg = 0, og = 0;
+    for (g = 0; g < st.G; g++) eg += mon.allEmpty[g];
+    for (i = 0; i < N; i++) og += mon.allOut[i];
+    var r = { generation: rec.generation, cFreq: rec.cFreq, partC: rec.partC, partD: rec.partD, excluded: rec.excluded, meanK: rec.meanK,
+              emptyShare: mon.cells ? mon.emptyCells / mon.cells : 0, emptyAllGen: eg, outAllGen: og };
+    mon.emptyGen = eg; mon.outGen = og; mon.record = r;
+    mon.allEmpty.fill(1); mon.allOut.fill(1); mon.emptyCells = 0; mon.cells = 0;
+    return r;
+  }
 
   /* ----- layout ----- */
   function isDesk() { return !!(window.matchMedia && window.matchMedia('(min-width: 960px)').matches); }
@@ -832,19 +864,23 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Model;
   function closeRound(quiet) {
     if (st.round + 1 >= ROUNDS) captureSnap();
     prevStrat.set(st.strat);
+    monitorRound();
     var res = Model.endRound(st, PR.mu, roundInfo);
     lastRound = roundInfo;
-    if (res.generationEnded) pushRecord(res.record);
+    if (res.generationEnded) pushRecord(monitorGeneration(res.record));
     if (!quiet) { updateReadouts(); updateHud(); }
     return res.generationEnded;
   }
   function pushRecord(rec) {
     var s = series;
-    s.acc[0] += rec.cFreq; s.acc[1] += rec.partC; s.acc[2] += rec.partD; s.cnt++; s.last = rec.generation;
+    s.acc[0] += rec.cFreq; s.acc[1] += rec.partC; s.acc[2] += rec.partD; s.acc[3] += rec.emptyShare; s.acc[4] += rec.emptyAllGen; s.acc[5] += rec.outAllGen;
+    s.cnt++; s.last = rec.generation;
     if (s.cnt < s.stride) return;
-    s.c.push(s.acc[0] / s.cnt); s.pc.push(s.acc[1] / s.cnt); s.pd.push(s.acc[2] / s.cnt); s.g.push(rec.generation); s.acc = [0, 0, 0]; s.cnt = 0;
+    s.c.push(s.acc[0] / s.cnt); s.pc.push(s.acc[1] / s.cnt); s.pd.push(s.acc[2] / s.cnt);
+    s.e.push(s.acc[3] / s.cnt); s.eg.push(s.acc[4] / s.cnt); s.og.push(s.acc[5] / s.cnt);
+    s.g.push(rec.generation); s.acc = [0, 0, 0, 0, 0, 0]; s.cnt = 0;
     if (s.c.length > 1200) {                                /* halve the resolution */
-      ['c', 'pc', 'pd'].forEach(function (k) { var a = s[k], b = [], j; for (j = 0; j + 1 < a.length; j += 2) b.push((a[j] + a[j + 1]) / 2); s[k] = b; });
+      ['c', 'pc', 'pd', 'e', 'eg', 'og'].forEach(function (k) { var a = s[k], b = [], j; for (j = 0; j + 1 < a.length; j += 2) b.push((a[j] + a[j + 1]) / 2); s[k] = b; });
       s.g = s.g.filter(function (x, j) { return j % 2 === 1; });
       s.stride *= 2;
     }
@@ -1064,14 +1100,14 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Model;
     }
     cctx.textAlign = 'left'; cctx.fillText('Gen.', 0, HC - 4);
 
-    function trace(arr, color, width) {
-      cctx.strokeStyle = color; cctx.lineWidth = width; cctx.lineJoin = 'round'; cctx.beginPath();
+    function trace(arr, color, width, dash) {
+      cctx.strokeStyle = color; cctx.lineWidth = width; cctx.lineJoin = 'round'; if (dash) cctx.setLineDash(dash); cctx.beginPath();
       for (j = 0; j < n; j++) { if (j) cctx.lineTo(X(series.g[j]), Y(arr[j])); else cctx.moveTo(X(series.g[j]), Y(arr[j])); }
-      cctx.stroke();
+      cctx.stroke(); if (dash) cctx.setLineDash([]);
     }
     cctx.beginPath(); cctx.moveTo(X(series.g[0]), Y(0)); for (j = 0; j < n; j++) cctx.lineTo(X(series.g[j]), Y(series.pc[j])); cctx.lineTo(X(series.g[n - 1]), Y(0)); cctx.closePath();
     cctx.fillStyle = 'rgba(10,133,115,0.18)'; cctx.fill();
-    trace(series.pd, COL.defectInk, 1.6); trace(series.c, COL.coopInk, 2.2);
+    trace(series.pd, COL.defectInk, 1.6); trace(series.e, COL.focus, 1.8, [4, 3]); trace(series.c, COL.coopInk, 2.2);
     cctx.fillStyle = COL.coopInk; cctx.beginPath(); cctx.arc(X(series.g[n - 1]), Y(series.c[n - 1]), 3.2, 0, TAU); cctx.fill();
 
     var right = -1e9;                                                             /* flags: changes of rule or parameter */
@@ -1112,6 +1148,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Model;
     $('sAway').textContent = lr ? String(lr.rejected) : '–'; $('sExp').textContent = lr ? String(lr.expelled + (lr.expelledAfter || 0)) : '–';
     $('sDecl').textContent = lr ? String(lr.declined) : '–'; $('sLeft').textContent = lr ? String(lr.exited) : '–';
     $('sRev').textContent = lr ? String(lr.reviews + (lr.reviewsAfter || 0)) : '–';
+    $('sEmpty').textContent = mon && mon.empty !== null ? String(mon.empty) : '–';
+    $('sEmptyGen').textContent = mon && mon.emptyGen !== null ? String(mon.emptyGen) : '–';
+    $('sOutGen').textContent = mon && mon.outGen !== null ? String(mon.outGen) : '–';
   }
 
   /* ----- controls ----- */
@@ -1148,7 +1187,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Model;
     st = Model.create({ groups: parseInt($('seats').value, 10) / CAP, cap: CAP, initC: parseFloat($('init').value), seed: seed });
     world.setAttribute('aria-label', 'Tables of up to ' + CAP + ' players, with unaffiliated players below. Circles are cooperators and diamonds are defectors.');
     PR = params(); pool = []; snaps = []; snapStride = 1; events = [{ gen: 1, label: firstLabel(P) }]; anim = null; phaseIdx = 0; steps = 0; blend = 1; roundInfo = null; lastRound = null; lapseOn = false;
-    series = { c: [], pc: [], pd: [], g: [], stride: 1, acc: [0, 0, 0], cnt: 0, last: 1 };
+    series = { c: [], pc: [], pd: [], e: [], eg: [], og: [], g: [], stride: 1, acc: [0, 0, 0, 0, 0, 0], cnt: 0, last: 1 };
+    monitorReset();
     tableGlow.fill(0); tableMix.fill(0.5); tableOcc.fill(1); flow.fill(0); prevStrat.set(st.strat);
     computeLayout(); syncPool(); setTargets(); snap();
     showRail(); setRail(-1); $('cNote').textContent = 'Press Play, or Step through one phase at a time.';
@@ -1200,7 +1240,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Model;
   /* read-only handle for automated checks */
   window.__sim = { state: function () { return st; }, phase: function () { return phaseIdx; }, animating: function () { return !!anim; },
                    series: function () { return series; }, last: function () { return lastRound; }, pool: function () { return pool.length; },
-                   rule: function () { return PR && PR.rule; }, events: function () { return events; }, settings: function () { return PR; } };
+                   rule: function () { return PR && PR.rule; }, events: function () { return events; }, settings: function () { return PR; },
+                   monitor: function () { return mon; } };
 })();
 </script>
 </body>
