@@ -211,7 +211,7 @@ select:disabled,select:disabled:hover{background-color:var(--paper);border-style
     <div class="name"><label for="unknownScore">Assessment before first observation</label>
       <select id="unknownScore"><option value="-1">−1</option><option value="0" selected>0</option><option value="1">+1</option></select></div>
   </div>
-  <p class="fine" id="observationNote">Only people who played together record each other’s actions. Each player carries their own assessment when moving. This setting gives everyone the same starting value. After observing someone, a witness uses their own record.</p>
+  <p class="fine" id="observationNote">Only people who played together record each other’s actions. Each player carries their own assessment when moving. This setting gives everyone the same starting value. When B sees A cooperate for the first time, B rates A +1 if the observation is correct. Anyone who has never observed A still uses their initial assessment of A.</p>
   <div class="field">
     <div class="name"><label for="xp">Review chance <small>chance a table reviews its members in a round</small></label><output id="xpOut" for="xp">1.00</output></div>
     <input id="xp" type="range" min="0" max="1" step="0.05" value="1">
@@ -640,9 +640,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Model;
   var RULE_SHORT = { highest: 'Highest stays', members: 'Members decide', record: 'All judge' };
   var RULE_NOTE = {
     highest: 'Each candidate is judged by the average of the others’ records. The threshold is the average required by all candidates. If everyone falls below it, those with the highest average assessment stay.',
-    members: 'Continuing members judge entrants from their own records. After the game, continuing members judge one another. With no continuing members, everyone joins.',
+    members: 'Each continuing member rates each entrant using the actions they have observed or their initial assessment of an unfamiliar player. After the game, continuing members judge one another. With no continuing members, everyone joins.',
     record: 'For each candidate under review, the other candidates average their own assessments. The candidate passes if that average meets their average threshold.' };
-  var CHOICE_NOTE = 'Each player also uses their own records to decide whether to participate.';
+  var CHOICE_NOTE = 'Each player decides whether to participate by averaging their assessments of the candidates included in the selected rule.';
   var CHOICE_SHORT = { true: 'Leaving on', false: 'Leaving off' };
   var XREV_SHORT = { every: 'Review every round', defect: 'Review after defection' };
   var LEARN = 6;                                              /* phases 0-4 every round, 5 expulsion after the game (rule "members" only), 6 learning */
