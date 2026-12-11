@@ -208,8 +208,15 @@ select:disabled,select:disabled:hover{background-color:var(--paper);border-style
     <input id="eps" type="range" min="0" max="0.3" step="0.01" value="0">
   </div>
   <div class="field">
-    <div class="name"><label for="rho">Reputation shared <small>chance an action is known to players outside the game</small></label><output id="rhoOut" for="rho">1.00</output></div>
-    <input id="rho" type="range" min="0" max="1" step="0.05" value="1">
+    <div class="name"><label for="repMode">Reputation <small>applies at the next generation or on restart</small></label>
+      <select id="repMode"><option value="private" selected>Private coworker records</option><option value="public">One public record</option></select></div>
+  </div>
+  <div class="field">
+    <div class="name"><label for="reference">Ask a former coworker when screening entrants</label><input id="reference" type="checkbox"></div>
+  </div>
+  <div class="field">
+    <div class="name"><label for="rho">Gossip <small>chance one coworker tells one outsider their assessment</small></label><output id="rhoOut" for="rho">0.00</output></div>
+    <input id="rho" type="range" min="0" max="1" step="0.05" value="0">
   </div>
   <div class="field">
     <div class="name"><label for="xp">Review chance <small>chance a table reviews its members in a round</small></label><output id="xpOut" for="xp">1.00</output></div>
@@ -233,7 +240,7 @@ select:disabled,select:disabled:hover{background-color:var(--paper);border-style
     <div class="field"><div class="name"><label for="init">Cooperators at the start</label></div>
       <select id="init"><option value="0.5" selected>Half</option><option value="0">None, as in the original</option></select></div>
   </div>
-  <p class="fine">Changing the players per table, the seats or the starting mix restarts the run. Other changes, the screening rule included, apply from the next round.</p>
+  <p class="fine">Changing the players per table, the seats or the starting mix restarts the run. The reputation mode changes at the next generation. Other changes apply at the next round.</p>
   <h2>Current values</h2>
   <dl class="readouts" aria-label="Current values">
     <div><dt>Cooperators</dt><dd id="sC">–</dd></div>
@@ -312,6 +319,11 @@ var Model = (function () {
     var rng = mulberry32(seed), rng2 = mulberry32((seed ^ 0x9E3779B9) >>> 0);
     var st = {
       N: N, cap: cap, H: H, G: G, rng: rng, rng2: rng2,
+      errorRng: mulberry32(seed ^ 0x7c0a13ab), gossipRng: mulberry32(seed ^ 0xd34a127f),
+      referenceRng: mulberry32(seed ^ 0x2d81a237),
+      observed: new Uint8Array(N*N), heard: new Int8Array(N*N).fill(7),
+      coworkers: Array.from({length:N}, function(){return [];}),
+      lockedMode: false,
       kpa: new Int8Array(N),               /* participation threshold -6..+6 (version 6) */
       rec: new Int8Array(N * N),           /* rec[i * N + j]: the record that player i keeps of player j, -5..+5 (version 6) */
       priv: false,                         /* true once the records are in use in this generation (version 6) */
@@ -351,18 +363,30 @@ var Model = (function () {
     return st;
   }
 
-  /* called at the start of every round (version 6). The records are used when rho < 1 or when the test switch force is
-     set, and stay in use until the end of the generation. While rho = 1 every player sees every action, so each record
-     equals the public image score; the records are therefore filled from the image scores when they are first used. */
-  function beginRound(st, rho, force) {
-    if (st.priv || !((rho !== undefined && rho < 1) || force)) return;
-    for (var i = 0; i < N; i++) for (var j = 0; j < N; j++) st.rec[i * N + j] = st.s[j];
-    st.priv = true;
+  function beginRound(st, publicScores) {
+    if (!st.lockedMode) { st.priv = !publicScores; st.lockedMode = true; }
   }
-  /* the image score of player j as player i knows it: the own score, the record of i when the records are in use,
-     else the public image score */
-  function seen(st, i, j) { return (i === j || !st.priv) ? st.s[j] : st.rec[i * N + j]; }
-
+  function seen(st, i, j) {
+    if (i === j || !st.priv) return st.s[j];
+    var k=i*N+j;
+    return st.observed[k] || st.heard[k]===7 ? st.rec[k] : st.heard[k];
+  }
+  function assess(st, judges, actor, g, request) {
+    var score=0, missing=0;
+    for (var j of judges) {
+      if(j===actor) continue;
+      score+=seen(st,j,actor);
+      if(st.priv && !st.observed[j*N+actor] && st.heard[j*N+actor]===7) missing++;
+    }
+    if(request && missing) {
+      var sources=st.coworkers[actor].filter(function(j){return st.group[j]!==g;});
+      if(sources.length) {
+        var source=sources[Math.floor(st.referenceRng()*sources.length)];
+        score+=missing*st.rec[source*N+actor];
+      }
+    }
+    return score;
+  }
   /* 1 migration: a seated player leaves with probability m */
   function phaseMigration(st, m) {
     var rng = st.rng, moved = 0;
@@ -432,7 +456,7 @@ var Model = (function () {
        at least two candidates and at least one of them is a sitting member; then the flag is cleared. Newcomers are
        screened as before, the rule that the highest A_j stay applies as before (when every candidate failed, which without
        a review needs every candidate to be a newcomer), and leaving by choice does not depend on the review. */
-  function phaseSelection(st, inst, rule, choice, xprob, xtrig) {
+  function phaseSelection(st, inst, rule, choice, xprob, xtrig, reference) {
     var A = inst.charAt(0) === '1', E = inst.charAt(1) === '1', CAP = st.cap;
     var members = rule === 'members', highest = !members && rule !== 'record';
     var tested = 0, kept = 0, reviews = 0, fail = [], leave = [], cand = [];
@@ -461,7 +485,7 @@ var Model = (function () {
         for (u = 0; u < c; u++) {
           i = cand[u]; if (!st.newcomer[i]) continue;
           tested++; a = 0;
-          for (j = 0; j < c; j++) if (!st.newcomer[cand[j]]) a += seen(st, cand[j], i);
+          a = assess(st, cand.filter(function(k){return !st.newcomer[k];}), i, g, reference);
           if (a < sumki) fail.push(i);
         }
         continue;
@@ -472,7 +496,7 @@ var Model = (function () {
         i = cand[u];
         if (!(st.newcomer[i] ? A : (E && rev))) continue;
         tested++; a = 0;
-        for (j = 0; j < c; j++) if (j !== u) a += seen(st, cand[j], i);
+        a = assess(st, cand, i, g, reference && st.newcomer[i]);
         if (highest) { if (a * c < sumk * (c - 1)) { gf.push(i); ga.push(a); if (a > best) best = a; } }
         else if (a < sumk - st.k[i]) fail.push(i);
       }
@@ -543,27 +567,24 @@ var Model = (function () {
     return { playC: pc, playD: pd, games: games };
   }
 
-  /* 5 image score update. Version 6: while the records are in use, the same recorded action (after the evaluation error,
-     drawn once per action) also updates the records that other players keep of the actor: every other player of the same
-     game always, every other player (seated or not) with probability rho, drawn from rng2 independently; rho = 1 and
-     rho = 0 draw no number. Records stay within -5..+5 like the image score. */
-  function phaseScore(st, eps, rho) {
-    var rng = st.rng, rng2 = st.rng2, rec = st.rec, priv = st.priv, played = st.played, group = st.group;
-    if (rho === undefined) rho = 1;
-    var all = rho >= 1, some = rho > 0;
-    for (var i = 0; i < N; i++) if (played[i]) {
-      var up = st.strat[i] === 1;
-      if (eps > 0 && rng() < eps) up = !up;          /* evaluation error: the action is recorded as its opposite */
-      if (up) { if (st.s[i] < SMAX) st.s[i]++; } else if (st.s[i] > -SMAX) st.s[i]--;
-      if (!priv) continue;
-      var d = up ? 1 : -1, g = group[i], x = i, v;
-      for (var j = 0; j < N; j++, x += N) {          /* x = j * N + i: the record that j keeps of i */
-        if (j === i) continue;
-        if (all || (played[j] === 1 && group[j] === g) || (some && rng2() < rho)) {
-          v = rec[x] + d;
-          if (v <= SMAX && v >= -SMAX) rec[x] = v;
-        }
+  function phaseScore(st, eps, gossip) {
+    for (var i=0;i<N;i++) if(st.played[i]) {
+      var delta=st.strat[i] ? 1 : -1;
+      var selfDelta=!st.priv && eps>0 && st.rng()<eps ? -delta : delta;
+      st.s[i]=Math.max(-SMAX,Math.min(SMAX,st.s[i]+selfDelta));
+      if(!st.priv) continue;
+      var recent=st.coworkers[i]; recent.length=0;
+      for(var j=0;j<N;j++) if(j!==i && st.played[j] && st.group[j]===st.group[i]) {
+        var k=j*N+i, step=eps>0 && st.errorRng()<eps ? -delta : delta;
+        st.rec[k]=Math.max(-SMAX,Math.min(SMAX,st.rec[k]+step));
+        st.observed[k]=1; recent.push(j);
       }
+      if(!gossip || !recent.length || recent.length+1===N) continue;
+      if(gossip<1 && st.gossipRng()>=gossip) continue;
+      var sender=recent[Math.floor(st.gossipRng()*recent.length)], receiver;
+      do { receiver=Math.floor(st.gossipRng()*N); }
+      while(receiver===i || recent.indexOf(receiver)>=0);
+      st.heard[receiver*N+i]=st.rec[sender*N+i];
     }
   }
 
@@ -587,7 +608,7 @@ var Model = (function () {
       if (rng() < mu) { ns[i] = rng() < 0.5 ? 1 : 0; nk[i] = Math.floor(rng() * (2 * KMAX + 1)) - KMAX; np[i] = Math.floor(st.rng2() * (2 * KMAX + 1)) - KMAX; }
       st.strat[i] = ns[i]; st.k[i] = nk[i]; st.kpa[i] = np[i]; st.s[i] = 0; st.L[i] = 0;
     }
-    st.rec.fill(0); st.priv = false; st.xflag.fill(0);
+    st.rec.fill(0); st.observed.fill(0); st.heard.fill(7); st.coworkers.forEach(function(x){x.length=0;}); st.lockedMode=false; st.priv=false; st.xflag.fill(0);
   }
 
   /* closes the round. rs collects the return values of the phases; returns a record when a generation ends */
@@ -611,13 +632,13 @@ var Model = (function () {
 
   /* runs one whole round. p = { inst, m, b, mu, eps, rule, choice, rho, forceRec } (rule defaults to 'highest'; with
      'members' the expulsion after the game adds testedAfter and expelledAfter to the return values). Version 6: choice
-     (leaving by choice, default false), rho (chance that an action is known to players outside the game, default 1) and
-     forceRec (test switch: use the records although rho = 1); xprob (chance that a group reviews its sitting members in a
+     (leaving by choice, default false), rho (chance of one coworker message per action, default 0) and
+     publicScores (use a single public record, default false); xprob (chance that a group reviews its sitting members in a
      round, default 1) and xtrig (review only after a game with a defector, default false), see phaseSelection. */
   function runRound(st, p) {
-    var rs = {}, o, key, rule = p.rule || 'highest', rho = p.rho === undefined ? 1 : p.rho;
-    beginRound(st, rho, p.forceRec);
-    var parts = [phaseMigration(st, p.m), phasePlacement(st), phaseSelection(st, p.inst, rule, !!p.choice, p.xprob, !!p.xtrig), phaseGame(st, p.b)];
+    var rs = {}, o, key, rule = p.rule || 'highest', rho = p.rho || 0;
+    beginRound(st, !!p.publicScores);
+    var parts = [phaseMigration(st, p.m), phasePlacement(st), phaseSelection(st, p.inst, rule, !!p.choice, p.xprob, !!p.xtrig, !!p.reference), phaseGame(st, p.b)];
     for (var q = 0; q < parts.length; q++) { o = parts[q]; for (key in o) rs[key] = o[key]; }
     phaseScore(st, p.eps || 0, rho);
     if (rule === 'members') { o = phaseExpulsion(st, p.inst, rule, p.xprob, !!p.xtrig); for (key in o) rs[key] = o[key]; }
@@ -664,7 +685,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Model;
     members: 'Only sitting members judge: a newcomer is turned away when their image score is below the average threshold of the sitting members, and after the game a sitting member is expelled when their score is below the average threshold of the other sitting members. At a table without sitting members, everyone seated joins unscreened.',
     record: 'A screened player is excluded when their image score is below the average threshold of the other players at the table. A table can be left with nobody.' };
   var CHOICE_NOTE = "A player gives up the seat when the average image score at the table, as that player knows it, is below the player's own second threshold.";
-  var PRIVATE_NOTE = 'Players keep their own records: an action is always seen by the players in the same game and, with the chosen chance, by each other player. A table judges a player by the average record of the other judges.';
+  var PRIVATE_NOTE = 'Coworkers observe independently. Direct observation takes priority over secondhand reports. Without either, an unfamiliar player has score zero.';
   var CHOICE_SHORT = { true: 'Leaving on', false: 'Leaving off' };
   var XREV_SHORT = { every: 'Review every round', defect: 'Review after defection' };
   var LEARN = 6;                                              /* phases 0-4 every round, 5 expulsion after the game (rule "members" only), 6 learning */
@@ -810,14 +831,14 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Model;
   function snap() { px.set(tx); py.set(ty); pr.set(tr); }
 
   /* ----- model steps ----- */
-  function params() { return { inst: P.inst, m: P.m, b: P.b, mu: P.mu, eps: P.eps, rule: P.rule, choice: P.choice, rho: P.rho, xrev: P.xrev, xprob: P.xprob }; }
+  function params() { return { inst: P.inst, m: P.m, b: P.b, mu: P.mu, eps: P.eps, rule: P.rule, choice: P.choice, rho: P.rho, publicScores:P.publicScores, reference:P.reference, xrev: P.xrev, xprob: P.xprob }; }
   function lastPhase() { return PR && PR.rule === 'members' ? 5 : 4; }   /* the last model phase of the current round */
   function showRail() { $('ph5').hidden = !(PR && PR.rule === 'members'); }
   function runPhase(idx) {
     var o = null, key;
-    if (idx === 0) { var np = params(); if (PR) noteChange(PR, np); PR = np; roundInfo = {}; showRail(); Model.beginRound(st, PR.rho, false); o = Model.phaseMigration(st, PR.m); }
+    if (idx === 0) { var np = params(); if (PR) noteChange(PR, np); PR = np; roundInfo = {}; showRail(); Model.beginRound(st, PR.publicScores); o = Model.phaseMigration(st, PR.m); }
     else if (idx === 1) o = Model.phasePlacement(st);
-    else if (idx === 2) o = Model.phaseSelection(st, PR.inst, PR.rule, PR.choice, PR.xprob, PR.xrev === 'defect');
+    else if (idx === 2) o = Model.phaseSelection(st, PR.inst, PR.rule, PR.choice, PR.xprob, PR.xrev === 'defect', PR.reference);
     else if (idx === 3) o = Model.phaseGame(st, PR.b);
     else if (idx === 4) Model.phaseScore(st, PR.eps, PR.rho);
     else o = Model.phaseExpulsion(st, PR.inst, PR.rule, PR.xprob, PR.xrev === 'defect');
@@ -840,6 +861,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Model;
     if (a.inst !== b.inst) parts.push(INST_SHORT[b.inst]);
     if (a.rule !== b.rule) parts.push(RULE_SHORT[b.rule]);
     if (a.choice !== b.choice) parts.push(CHOICE_SHORT[b.choice]);
+    if (a.publicScores !== b.publicScores) parts.push(b.publicScores ? 'public record' : 'private records');
+    if (a.reference !== b.reference) parts.push(b.reference ? 'reference on' : 'reference off');
     if (a.rho !== b.rho) parts.push('\u03c1 ' + b.rho.toFixed(2));
     if (a.xrev !== b.xrev) parts.push(XREV_SHORT[b.xrev]);
     if (a.xprob !== b.xprob) parts.push('Review chance ' + b.xprob.toFixed(2));
@@ -1157,11 +1180,12 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Model;
   function radio(name) { return document.querySelector('input[name="' + name + '"]:checked').value; }
   function readParams() {
     P = { inst: radio('inst'), m: parseFloat($('m').value), b: parseFloat($('b').value), mu: parseFloat($('mu').value), eps: parseFloat($('eps').value), rule: $('rule').value,
-          choice: $('choice').value === 'on', rho: parseFloat($('rho').value), xrev: $('xrev').value, xprob: parseFloat($('xp').value) };
+          choice: $('choice').value === 'on', publicScores:$('repMode').value==='public', reference:$('reference').checked, rho: parseFloat($('rho').value), xrev: $('xrev').value, xprob: parseFloat($('xp').value) };
+    $('rho').disabled=P.publicScores; $('reference').disabled=P.publicScores;
     $('mOut').textContent = P.m.toFixed(2); $('bOut').textContent = P.b.toFixed(2);
     $('muOut').textContent = P.mu.toFixed(3); $('epsOut').textContent = P.eps.toFixed(2); $('rhoOut').textContent = P.rho.toFixed(2); $('xpOut').textContent = P.xprob.toFixed(2);
     $('instNote').textContent = INST_NOTE[P.inst];
-    $('ruleNote').textContent = RULE_NOTE[P.rule] + (P.choice ? ' ' + CHOICE_NOTE : '') + (P.rho < 1 ? ' ' + PRIVATE_NOTE : '');
+    $('ruleNote').textContent = RULE_NOTE[P.rule] + (P.choice ? ' ' + CHOICE_NOTE : '') + (!P.publicScores ? ' ' + PRIVATE_NOTE : '');
     var sp = radio('speed');
     if (sp !== speed) { speed = sp; stageEl.classList.toggle('lapse', speed === 'lapse'); leaveLapse(); dirty = true; }
   }
@@ -1216,6 +1240,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Model;
   ['m', 'b', 'mu', 'eps', 'rho', 'xp'].forEach(function (id) { $(id).addEventListener('input', readParams); });
   $('rule').addEventListener('change', readParams);           /* like the institution: applies from the next round, no restart */
   $('choice').addEventListener('change', readParams);         /* the same */
+  $('repMode').addEventListener('change', readParams);
+  $('reference').addEventListener('change', readParams);
   $('xrev').addEventListener('change', readParams);           /* the same */
   Array.prototype.forEach.call(document.querySelectorAll('input[name="inst"], input[name="speed"]'), function (el) { el.addEventListener('change', readParams); });
   $('tableCap').addEventListener('change', function () { running = false; setPlayLabel(); init(); });
