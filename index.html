@@ -121,7 +121,7 @@ a{color:var(--green)}
   </header>
   <svg id="world" viewBox="0 0 660 583" tabindex="0" role="group" aria-label="20 groups. Select a player to track them. Arrow keys to switch, Escape to clear."></svg>
   <div class="key">
-    <div id="guide"><span><i class="circle"></i>Cooperator</span><span><i class="diamond"></i>Defector</span><span>Number = investors</span><span class="hint"><b>–</b> No game</span></div>
+    <div id="guide"><span><i class="circle"></i>Cooperator</span><span><i class="diamond"></i>Defector</span><span>Count = investors</span><span class="hint"><b>–</b> No game</span></div>
     <button id="tracking" hidden title="Stop tracking"></button>
   </div>
 </section>
@@ -135,9 +135,9 @@ a{color:var(--green)}
     <button id="reset" aria-label="Reset" title="Reset"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M3.5 4v5h5M4 8.5a7.6 7.6 0 1 1 0 5.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   </div>
   <section class="record" aria-label="Results">
-    <nav aria-label="Results view"><button id="soc" aria-pressed="true">Players</button><button id="profit" aria-pressed="false">Payoffs</button></nav>
+    <nav aria-label="Results view"><button id="soc" aria-pressed="true">Population</button><button id="profit" aria-pressed="false">Payoffs</button></nav>
     <div id="people">
-      <div class="asof"><span>100 cooperators at start</span><span id="when"></span></div>
+      <div class="asof"><span>100 initial cooperators</span><span id="when"></span></div>
       <div class="stats">
        <div class="coop"><span>Cooperators</span><p><strong id="coop">100</strong></p></div>
        <div class="invest"><span>Investors</span><p><strong id="invest">–</strong></p></div>
@@ -145,7 +145,7 @@ a{color:var(--green)}
       <svg id="plot" viewBox="0 0 404 191" role="img" aria-label="Cooperators and investors by round"></svg>
     </div>
     <div hidden id="pay">
-      <div class="sub"><b>Mean net payoff</b><small>5 groups per rule</small></div>
+      <div class="sub"><b>Net payoff</b><small>5 groups per rule</small></div>
       <div id="bars"></div><div class="scale" aria-hidden="true"><span>0</span><span id="max"></span></div>
       <p class="calc">Per group per round, including rounds without a game.</p>
       <div id="range"></div>
@@ -161,14 +161,14 @@ a{color:var(--green)}
   <form method="dialog" class="top"><h2 id="info">Model</h2><button aria-label="Close">×</button></form>
   <p>All 100 players start as cooperators in 20 groups of five. Groups keep their rules. Select a player to track them.</p>
   <table>
-    <thead><tr><th>Groups</th><th>Check entrants</th><th>Check members</th></tr></thead>
+    <thead><tr><th>Rule</th><th>Check entrants</th><th>Check members</th></tr></thead>
     <tbody id="checks"></tbody>
   </table>
   <p class="note">Five groups per rule. Everyone decides whether to join or stay, even in Open groups.</p>
   <dl>
-    <dt>Movement</dt><dd>Each member has an 8% chance of leaving per round. Vacancies are filled at random from the unassigned pool.</dd>
+    <dt>Movement</dt><dd>Each member leaves with probability 8% per round. Members of the pool are randomly assigned to vacancies.</dd>
     <dt>Membership</dt><dd>A person must want to join or stay, and the group must accept them. Both decide at the same time.</dd>
-    <dt>Public goods</dt><dd>A game requires two or more members. Cooperators invest 1, defectors invest 0. Each earns 1.8 times the total divided by group size, minus their own investment.</dd>
+    <dt>Public goods</dt><dd>Games require at least two members. Cooperators invest 1, defectors invest 0. Players split 1.8 times the total equally. Each pays their own investment.</dd>
     <dt>Reputation</dt><dd>Players privately score each other. An investment adds 1, no investment subtracts 1. Scores persist after strategy changes.</dd>
     <dt>Imitation</dt><dd>Every 10 rounds, each person copies one individual’s strategy and two thresholds. Higher payoffs make imitation more likely.</dd>
   </dl>
@@ -828,7 +828,7 @@ let record=new Record(),focus=-1,profit=false,places=[],f,queue=[],frac=1;
 let playing=false,single=false,skipTarget=0,raf=0,last=0,credit=0,rendered=null;
 function report(){
   const n=f.report.t;
-  $('when').textContent=n?'Round '+fmt(n)+' · pre-update':'Before play';
+  $('when').textContent=n?'Round '+fmt(n)+(f.phase==='game'?'':' · at play'):'Before play';
   if(rendered===f.report)return;
   const x=f.report,series=record.visibleSeries(f);
   rendered=x;
@@ -973,14 +973,24 @@ $('jumpForm').onsubmit=e=>{
   e.preventDefault();
   const t=$('target').valueAsNumber;
   if(!Number.isSafeInteger(t)||t<1||t>1600000)return;
-  $('jump').close();stop();queue=[];frac=1;
+  $('jump').close();goTo(t);
+};
+function goTo(t){
+  stop();queue=[];frac=1;
   if(t<record.w.t)record=new Record();
-  if(t===record.w.t){f=record.frame;draw(true);return}
+  if(t-record.w.t<=250){f=record.seek(t);draw(true);return}
   skipTarget=t;controls();raf=requestAnimationFrame(tick);
 };
-document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
-// Same opening round and default world as v14.
-f=record.seek(100);controls();draw(true);
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&!skipTarget)stop()});
+// Read-only bookmarks reuse the fixed seed. No model parameter is taken from the URL.
+function bookmark(){
+  const hash=new URLSearchParams(location.hash.slice(1));
+  const t=Number(hash.get('round')),id=Number(hash.get('player'));
+  focus=Number.isInteger(id)&&id>=1&&id<=100?id-1:-1;
+  goTo(Number.isInteger(t)&&t>=1&&t<=1600000?t:100);
+}
+window.addEventListener('hashchange',bookmark);
+f=record.frame;bookmark();
 })();
 
 </script>
