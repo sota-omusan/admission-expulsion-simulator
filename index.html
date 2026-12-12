@@ -293,7 +293,7 @@ class World{
     this.er=new Mix(sd^0x27d4eb2f165667c5n);this.ar=new Mix(sd^0x649ad42922b3af37n);
     this.gr=new Mix(sd^0x94d049bb927edc11n);this.mr=new Mix(sd^0xf4d1908c488fe813n);
     this.tr=new Mix(sd^0x3d7c049e785c91f3n);this.t=0;this.dead=false;
-    for(let key of ['c','k','l','nc','nk','nl','place','fresh','lastChange','app','beforeC','choice','gone','allow','checked','action','req','jud','inGroup'])this[key]=ints(N);
+    for(let key of ['c','k','l','nc','nk','nl','place','fresh','lastChange','app','beforeC','entrantMin','groupMin','choice','gone','allow','checked','action','req','jud','inGroup'])this[key]=ints(N);
     for(let key of ['score','seen','heard','told'])this[key]=ints(N*N);
     for(let key of ['rule','lastRule','nextRule','uid','lastId','alive','count','played','size','den'])this[key]=ints(MAX);
     this.gap=ints(MAX*M);this.list=ints(MAX*M);this.read=ints(MAX*M*M);this.src=ints(MAX*M*M);this.lag=ints(MAX*M*M);
@@ -407,6 +407,7 @@ class World{
     }
     for(let i=0;i<m;i++){
       let x=list[a+i],f=fresh[x],coop=c[x],check=m>=2&&(r&(f?1:2))!==0;
+      this.entrantMin[x]=l[x];this.groupMin[x]=sk-k[x];
       checked[x]=+check;choice[x]=+(req[x]>=(m-1)*l[x]);allow[x]=+(!check||jud[x]>=sk-k[x]);
       v[I.checks]+=check;v[I.expelled]+=!f&&!allow[x];v[I.refused]+=f&&!allow[x];v[I.declines]+=!choice[x];
       v[coop?I.cChecked:I.dChecked]+=check;v[coop?I.cWish:I.dWish]+=choice[x];
@@ -828,8 +829,15 @@ function inspect(g){
  let matrix=tab(['観察者 ↓　相手 →',...team.map(label),'本人の閾値','許可の閾値'],team.map((x,i)=>[label(x),...team.map((y,j)=>{
    let u=g*M*M+i*M+j,z=w.read[u];return i===j?'・':z===9?'不明':'<span class="'+cls(z)+'">'+signed(z,0)+'</span>'+(w.src[u]===2?' 伝':'')+'<small> ('+w.lag[u]+')</small>'
  }),w.l[x],w.k[x]]));
+ const n=team.length-1;
+ const cutoffs=tab(['候補','他者への平均点','参加閾値','本人の差','他者からの平均点','許可閾値の平均','集団の差'],team.map(i=>{
+   if(!n)return [label(i),'—','—','—','—','—','—'];
+   let checked=w.checked[i];
+   return [label(i),fmt(w.req[i]/n,3),int(w.entrantMin[i]),signed((w.req[i]-n*w.entrantMin[i])/n,3),fmt(w.jud[i]/n,3),checked?fmt(w.groupMin[i]/n,3):'選別なし',checked?signed((w.jud[i]-w.groupMin[i])/n,3):'—']
+ }));
  modal('集団 '+idx(id),'<div class="prose">'+lead+'<h3>希望、許可、実際の投資</h3>'+body+
  '<p>個人利得はその回の分配から本人の投資を引いた額。選別などの費用は集団から引く。'+(w.p.individual?'個人の模倣にも、候補で等分した費用を反映する。':'')+'</p>'+
+ '<h3>平均点と判断の基準との差</h3>'+cutoffs+'<p>本人の差は他者への平均点から参加閾値を引いた値。集団の差は候補への平均点から許可閾値の平均を引いた値。差が0以上で通る。選別しない場合は全員に許可する。情報がなければ設定した未知の評価を使う。差の判定には丸める前の値を用いる。</p>'+
  '<h3>参加を決める直前の私的評判</h3>'+matrix+'<p>行の人が列の人につけた点数。括弧内は記録からの経過回数。「伝」はゴシップ。本人は行の平均と自分の参加閾値を比べる。集団は列の平均と、本人を除く候補の許可閾値の平均を比べる。ともに等号を含む。</p>'+
  (s?.v[I.exposure]?'<h3>この集団の累積純利得　'+signed(s.v[I.net])+'</h3>'+tab(['採用した規則','回数','粗利得','費用','純利得'],s.byRule.map((a,i)=>[tag(i),int(a[I.exposure]),...['gross','cost','net'].map(k=>a[I.exposure]?fmt(a[I[k]]):'—')])):'')+'<button class="text" id="list">← 全集団の利得一覧</button></div>');
  $('list').onclick=groups
