@@ -115,6 +115,49 @@ a{color:var(--green)}
 @media(max-width:430px){h1{font-size:17px}.asof{font-size:11px}.clock{font-size:12px}#tracking{font-size:12px}#help{padding:12px 16px 18px}#help dl{grid-template-columns:6.2em 1fr;font-size:13px}#guide{gap:12px;font-size:11px}#help .top{top:-12px}}
 @media(max-width:375px){header{padding-inline:12px}.clock{gap:5px;font-size:11px}#phase:before{margin-right:5px}h1{font-size:15px}.asof{font-size:10px}#tracking{font-size:11px}#guide{gap:8px;font-size:10px}#guide span{gap:3px}.scale{margin:0 69px 0 63px}}
 
+/* The editor stays off the board until requested. */
+#open[data-edited]{color:var(--green);font-weight:650;text-decoration:underline;text-underline-offset:3px}
+#invalidLink{color:#96381f;font-size:13px;margin:0}
+#settings{width:min(462px,96vw);padding:0 22px;line-height:1.35}
+#settings .top{position:sticky;top:0;background:white;padding:10px 0 9px;z-index:1}
+#settings h2{font-size:21px;margin-right:auto}
+#settings #model{font-size:14px;color:var(--green);padding:0 10px}
+#settings #model:hover,#settings #closeSettings:hover{background:var(--paper)}
+#settings #closeSettings{margin-right:-9px}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px}
+.fields label{display:grid;align-content:end;gap:5px;min-width:0}
+.fields label,.shifts th{font-size:13px;font-weight:550;color:var(--muted)}
+#settings input,#settings select{width:100%;min-height:39px;padding-inline:9px;font-size:16px;line-height:1.2;font-weight:500}
+.shifts{margin-top:20px;width:100%;border-collapse:collapse;table-layout:fixed;border-top:1px solid var(--line)}
+.shifts th{text-align:left;vertical-align:bottom;padding:15px 0 1px}
+.shifts tbody th{padding:6px 0 0;vertical-align:middle}
+.shifts td,.shifts th+th{padding-left:10px}
+.shifts td{padding-top:6px}
+#settings .note{margin:7px 0 13px;font-size:12px}
+.actions{display:flex;gap:12px;justify-content:space-between;position:sticky;bottom:0;background:white;padding:12px 0 18px;border-top:1px solid var(--line)}
+.actions button{flex:1;min-width:0;padding-inline:4px}
+#settings #model{width:auto}
+@media(max-width:375px){.actions{gap:6px}.actions button{font-size:13px}}
+#settings input,#settings select{scroll-margin-block:86px}
+@media(max-width:430px){
+  #settings{padding:0 15px;max-height:93dvh}
+  #settings .top{padding:5px 0 8px}
+  #settings .fields{gap:10px}
+  .fields label,.shifts th{font-size:12px}
+  .shifts{margin-top:15px}
+  .shifts th{padding-top:10px}
+  .shifts td,.shifts th+th{padding-left:5px}
+  #settings input,#settings select{padding-inline:6px;min-height:40px}
+  .actions{padding:10px 0}
+  .footer{gap:3px}
+  .footer .minor{padding-inline:1px}
+}
+@media(max-width:345px){
+  .footer .minor,.interval{font-size:11px}
+  .interval{gap:3px}
+  .shifts th{font-size:11px}
+}
+
 </style>
 </head>
 <body>
@@ -141,7 +184,7 @@ a{color:var(--green)}
   <section class="record" aria-label="Results">
     <nav aria-label="Results view"><button id="soc" aria-pressed="true">Population</button><button id="profit" aria-pressed="false">Payoffs</button></nav>
     <div id="people">
-      <div class="asof"><span>100 initial cooperators</span><span id="when"></span></div>
+      <div class="asof"><span id="initial">100 initial cooperators</span><span id="when"></span></div>
       <div class="stats">
        <div class="coop"><span>Cooperators</span><p><strong id="coop">100</strong></p></div>
        <div class="invest"><span>Investors</span><p><strong id="invest">–</strong></p></div>
@@ -156,39 +199,76 @@ a{color:var(--green)}
     </div>
   </section>
   <div class="footer">
-    <button class="minor" id="open">Model</button>
+    <button class="minor" id="open" aria-haspopup="dialog">Settings</button>
     <label class="interval">Imitation <select id="interval" aria-label="Imitation interval" title="Repeat from the start to this round">
-      <option value="10" selected>10 rounds</option><option value="40">40 rounds</option>
-      <option value="50">50 rounds</option><option value="100">100 rounds</option>
+
     </select></label>
     <button class="minor" id="go">Go to round</button>
   </div>
+  <p id="invalidLink" role="alert" hidden>Invalid link settings. Defaults restored.</p>
 </div>
 </main>
+<dialog id="settings" aria-labelledby="settingsTitle">
+  <form id="settingsForm" autocomplete="off">
+    <div class="top">
+      <h2 id="settingsTitle">Settings</h2>
+      <button id="model" type="button" aria-haspopup="dialog">Model</button>
+      <button id="closeSettings" type="button" aria-label="Close">×</button>
+    </div>
+    <div class="fields">
+      <label>Initial cooperators<select name="initial"><option value="c">100</option><option value="half">50</option><option value="d">0</option></select></label>
+      <label>Seed<input type="number" name="seed" inputmode="numeric" required></label>
+      <label>Multiplier<input type="number" name="b" required inputmode="decimal"></label>
+      <label>Movement (0–1)<input type="number" name="move" required inputmode="decimal"></label>
+      <label>Selection strength<input type="number" name="beta" required inputmode="decimal"></label>
+      <label>Mutation (0–1)<input type="number" name="mu" required inputmode="decimal"></label>
+      <label>Imitation interval<select name="h"></select></label>
+      <label>Round<input type="number" name="round" min="0" max="1600000" step="1" inputmode="numeric" required></label>
+    </div>
+    <table class="shifts">
+      <thead><tr><th>Decision</th><th>Threshold shift</th><th>Unknown score</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Participation</th>
+          <td><input name="dp" aria-label="Participation threshold shift" required type="number"></td>
+          <td><select name="up" aria-label="Participation unknown score"></select></td>
+        </tr>
+        <tr><th scope="row">Acceptance</th>
+          <td><input name="dg" aria-label="Acceptance threshold shift" required type="number"></td>
+          <td><select name="ug" aria-label="Acceptance unknown score"></select></td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="note">Lower thresholds make joining easier.</p>
+    <div class="actions">
+      <button type="button" id="defaults">Defaults</button>
+      <button type="button" id="example" title="Start with zero cooperators, a 3.5 multiplier and 100 rounds per imitation">Example</button>
+      <button type="submit" class="primary">Apply</button>
+    </div>
+  </form>
+</dialog>
 <dialog id="help" aria-labelledby="info" lang="en">
   <form method="dialog" class="top"><h2 id="info">Model</h2><button aria-label="Close">×</button></form>
-  <p>All 100 players start as cooperators in 20 groups of five. Groups keep their rules. Select a player to track them.</p>
+  <p>100 people in 20 groups of five. Each group keeps its rule.</p>
   <table>
     <thead><tr><th>Rule</th><th>Check entrants</th><th>Check members</th></tr></thead>
     <tbody id="checks"></tbody>
   </table>
   <p class="note">Five groups per rule. Everyone decides whether to join or stay, even in Open groups.</p>
   <dl>
-    <dt>Movement</dt><dd>Each member leaves with probability 8% per round. Members of the pool are randomly assigned to vacancies.</dd>
-    <dt>Membership</dt><dd>A person must want to join or stay, and the group must accept them. Both decide at the same time.</dd>
-    <dt>Public goods</dt><dd>Games require at least two members. Cooperators invest 1, defectors invest 0. Players split 1.8 times the total equally. Each pays their own investment.</dd>
-    <dt>Reputation</dt><dd>Players privately score each other. An investment adds 1, no investment subtracts 1. Scores persist after strategy changes.</dd>
-    <dt>Imitation</dt><dd>Every <span data-h>10</span> rounds, each person copies one individual’s strategy and two thresholds. Higher payoffs make imitation more likely.</dd>
+    <dt>Movement</dt><dd>Members leave with the specified probability each round. People in the pool fill vacancies at random.</dd>
+    <dt>Membership</dt><dd>The person must want to join or stay, and the group must accept them. Both decide at the same time.</dd>
+    <dt>Public goods</dt><dd>Games require at least two members. Cooperators invest 1, defectors 0. Players split the multiplied total equally. Each pays their own investment.</dd>
+    <dt>Reputation</dt><dd>Players privately score each other. Investing adds 1 and withholding subtracts 1. Scores persist after strategy changes.</dd>
+    <dt>Imitation</dt><dd>At each interval, everyone copies one person’s strategy and both thresholds. Mutation redraws all three.</dd>
   </dl>
   <details><summary>Decision rules</summary>
-    <p><b>Participation.</b> A person wants to join or stay if their mean score for the other candidates meets their participation threshold.</p>
-    <p><b>Acceptance.</b> When a check applies, the other candidates’ mean score for that person must meet their mean acceptance threshold. Otherwise, acceptance is automatic.</p>
-    <p>Image scores range from −5 to +5. Unknown reputations count as 0 in both decisions.</p>
+    <p><b>Participation.</b> A person joins or stays willingly if their mean score for the other candidates meets their own shifted threshold.</p>
+    <p><b>Acceptance.</b> When a check applies, the other candidates’ mean score for that person must meet their mean shifted threshold. Otherwise, acceptance is automatic.</p>
+    <p>Scores range from −5 to +5. Each decision uses its own fallback score for unobserved people. Thresholds start as uniform integers from −6 to +6. Shifts apply only at the time of the decision.</p>
   </details>
-  <details><summary>Parameters</summary>
-    <p>Selection weight = exp(2 × mean payoff over <span data-h>10</span> rounds). Role models come from the entire population. Nonplayers earn 0.</p>
-    <p>After imitation, each person has a 0.5% chance of drawing a new strategy and thresholds. Thresholds are uniform integers from −6 to +6, both initially and on mutation.</p>
-    <p>No action or perception errors, gossip, screening costs or population replacement. Seed 16630002.</p>
+  <details><summary>Selection</summary>
+    <p>Everyone can be copied. Selection weight = exp(selection strength × mean payoff over the last interval). Zero strength gives equal weights. Nonplayers earn 0.</p>
+    <p>Mutation probability applies per person, per imitation. No action or observation errors, gossip, screening costs or population replacement.</p>
     <a href="./v15.html" lang="en">Previous version (Japanese)</a>
   </details>
 </dialog>
@@ -200,13 +280,13 @@ a{color:var(--green)}
 </dialog>
 <noscript>Enable JavaScript to run this model.</noscript>
 <script>
-/* Admission and expulsion, simulator 13. Decisions use only private information.
+/* Admission and expulsion, simulator 16. Decisions use only private information.
    Diagnostics read the true strategy but never change decisions, payoffs, or RNG. */
 'use strict';
 const Simulation=(()=>{
 const N=100, K=4, M=5, START=20, MAX=40, NONE=9;
 const defaults={seed:16630002,initial:'seed',h:10,reset:'keep',mode:'fixed',mix:[5,5,5,5],
-  move:.08,b:1.8,mu:.005,beta:2,eps:0,f:0,d:0,g:0,up:0,ug:0,common:false,
+  move:.08,b:1.8,mu:.005,beta:2,eps:0,f:0,d:0,g:0,up:0,ug:0,dp:0,dg:0,common:false,
   check:0,expel:0,msg:0,individual:false,bg:20,mg:.005,den:'cap',delta:.01};
 const names=('exposure cAll cCandidate players cPlay cEntry cStay cInvest dInvest games seats checks expelled refused declines sent gross cost net '+
 'empty single obs errors cDenied cWouldJoin cWouldPlay dAdmitted change births deaths direct heard pairs old knownWrongAfterChange '+
@@ -227,8 +307,12 @@ function config(o={}){
   if(!int(c.seed,2147483600)||![10,20,40,50,100].includes(c.h)||!['keep','clear','shift'].includes(c.reset)||
     !['seed','half','c','d'].includes(c.initial)||!['fixed','copy','turn'].includes(c.mode)||
     !['cap','person'].includes(c.den)||c.mix.length!==4||c.mix.some(x=>!int(x,START))||c.mix.reduce((s,x)=>s+x,0)!==START)throw Error('初期の集団数の合計を20にしてください。シードは0～2147483600の整数です。');
-  for(let k of ['eps','f','d','g','move','mu','mg','delta','check','expel','msg','bg','beta','b','up','ug']){
-    const [lo,hi]=k==='up'||k==='ug'?[-1,1]:k==='b'?[1,5]:k==='bg'?[0,40]:k==='beta'?[0,10]:[0,1];
+  for(const key of ['dp','dg','up','ug']){
+    const bound=key[0]==='d'?6:1;
+    if(!Number.isInteger(c[key])||Math.abs(c[key])>bound)throw RangeError(key+' must be an integer from −'+bound+' to '+bound+'.');
+  }
+  for(let k of ['eps','f','d','g','move','mu','mg','delta','check','expel','msg','bg','beta','b']){
+    const [lo,hi]=k==='b'?[1,5]:k==='bg'?[0,40]:k==='beta'?[0,10]:[0,1];
     if(!Number.isFinite(c[k])||c[k]<lo||c[k]>hi)throw Error(k+' の範囲を確認してください。');
   }
   return c;
@@ -403,8 +487,12 @@ class World{
     }
     for(let i=0;i<m;i++){
       let x=list[a+i],f=fresh[x],coop=c[x],check=m>=2&&(r&(f?1:2))!==0;
-      this.entrantMin[x]=l[x];this.groupMin[x]=sk-k[x];
-      checked[x]=+check;choice[x]=+(req[x]>=(m-1)*l[x]);allow[x]=+(!check||jud[x]>=sk-k[x]);
+      // Shift the two cutoffs only at decision time. The inherited traits stay unchanged.
+      this.entrantMin[x]=l[x]+p.dp;
+      this.groupMin[x]=sk-k[x]+(m-1)*p.dg;
+      checked[x]=+check;
+      choice[x]=+(req[x]>=(m-1)*this.entrantMin[x]);
+      allow[x]=+(!check||jud[x]>=this.groupMin[x]);
       v[I.checks]+=check;v[I.expelled]+=!f&&!allow[x];v[I.refused]+=f&&!allow[x];v[I.declines]+=!choice[x];
       v[coop?I.cChecked:I.dChecked]+=check;v[coop?I.cWish:I.dWish]+=choice[x];
       v[coop?I.cAllowed:I.dAllowed]+=allow[x];
@@ -416,7 +504,7 @@ class World{
         place[x]=-1;
         if(coop&&choice[x]&&!allow[x]){
           v[I.cDenied]++;v[f?I.cDeniedEntry:I.cDeniedStay]++;
-          if(jud[x]+this.gone[x]>=sk-k[x])v[I.cWouldJoin]++;
+          if(jud[x]+this.gone[x]>=this.groupMin[x])v[I.cWouldJoin]++;
         }
       }
     }
@@ -615,7 +703,75 @@ if(typeof module!=='undefined'&&module.exports)module.exports=Mobility;
 </script>
 <script>
 'use strict';
-// A film of the unmodified v14 game. Coordinates, timing, and selection are view-only.
+// Only these settings can enter the replay through a form or a shared link.
+const Parameters=(()=>{
+  const {defaults}=typeof module!=='undefined'&&module.exports?require('./engine.js'):Simulation;
+  const limits={
+    b:[1.1,4.9],move:[0,1],beta:[0,10],mu:[0,1],seed:[0,2147483600,1],
+    dp:[-6,6,1],dg:[-6,6,1],up:[-1,1,1],ug:[-1,1,1]
+  };
+  const intervals=[10,20,40,50,100];
+  const initialCounts={c:100,half:50,d:0};
+  const keys=['h','initial',...Object.keys(limits)];
+  const base=Object.freeze(Object.fromEntries(keys.map(k=>[k,k==='initial'?'c':defaults[k]])));
+  const maxRound=1600000;
+  const same=(a,b)=>keys.every(k=>a[k]===b[k]);
+  function value(k,s){
+    if(k==='initial'){
+      if(!Object.hasOwn(initialCounts,s))throw RangeError(k);
+      return s;
+    }
+    const n=Number(s);
+    if(!/^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(s.trim())||!Number.isFinite(n))throw RangeError(k);
+    if(k==='h'){
+      if(!intervals.includes(n))throw RangeError(k);
+    }else{
+      const [lo,hi,whole]=limits[k];
+      if(n<lo||n>hi||(whole&&!Number.isInteger(n)))throw RangeError(k);
+    }
+    return n;
+  }
+  function parse(hash){
+    const params=new URLSearchParams(hash.replace(/^#/,''));
+    const options={...base};
+    try{
+      for(const k of keys){
+        const name=k==='h'?'interval':k;
+        const values=params.getAll(name);
+        if(values.length>1)throw RangeError(k);
+        if(values.length)options[k]=value(k,values[0]);
+      }
+      function integer(name,low,high,otherwise){
+        const values=params.getAll(name);
+        if(!values.length)return otherwise;
+        const n=Number(values[0]);
+        if(values.length!==1||!/^\d+$/.test(values[0])||!Number.isSafeInteger(n)||n<low||n>high)throw RangeError(name);
+        return n;
+      }
+      return {options,t:integer('round',0,maxRound,100),focus:integer('player',1,100,0)-1};
+    }catch(e){
+      if(!(e instanceof RangeError))throw e;
+      return {options:{...base},t:100,focus:-1,error:e.message};
+    }
+  }
+  function link(options,t,focus){
+    const params=new URLSearchParams();
+    for(const k of keys)if(options[k]!==base[k])params.set(k==='h'?'interval':k,options[k]);
+    params.set('round',t);
+    if(focus>=0)params.set('player',focus+1);
+    return '#'+params;
+  }
+  function ceiling(max){
+    return [.001,.002,.005,.01,.02,.05,.1,.2,.5,1,2,4,5,10,15,20].find(x=>x>=max)??Math.ceil(max);
+  }
+  return {base,limits,initialCounts,intervals,keys,maxRound,same,value,parse,link,ceiling};
+})();
+if(typeof module!=='undefined'&&module.exports)module.exports=Parameters;
+
+</script>
+<script>
+'use strict';
+// Coordinates, timing, and selection are view-only.
 const Replay=(()=>{
 const node=typeof module!=='undefined'&&module.exports;
 const {N,M,START:G,I}=node?require('./engine.js'):Simulation;
@@ -644,13 +800,13 @@ function arrange(previous,target){
 }
 const speed={learn:550,leave:360,join:560,decide:540,game:620};
 const labels={initial:'Start',learn:'Imitation',leave:'Movement',join:'Assignment',decide:'Membership',game:'Game'};
-const empty=()=>({t:0,c:N,q:null,net:[null,null,null,null],board:new Int16Array(G).fill(-1)});
+const empty=c=>({t:0,c,q:null,net:[null,null,null,null],board:new Int16Array(G).fill(-1)});
 class Record{
-  constructor(h=10){
-    this.w=new Observer({h});
+  constructor(options={}){
+    this.w=new Observer(typeof options==='number'?{h:options}:options);
     this.slots=arrange(null,this.w.place);
-    this.last=empty();
-    this.series=[];this.movie=[];
+    this.last=empty(this.w.numC);
+    this.span=20*this.w.p.h;this.series=[];this.movie=[];
     this.frame={phase:'initial',slots:this.slots,traits:this.w.c.slice(),report:this.last,t:0};
   }
   // Generate the same locations even when jumping. Survivors do not swap seats.
@@ -686,14 +842,14 @@ class Record{
     this.frame=insert('game',seated,current);
     this.last=current;this.movie=movie;
     this.series.push(current);
-    if(this.series.length>201)this.series.shift();
+    if(this.series.length>this.span+1)this.series.shift();
     return current;
   }
   seek(t){
     while(this.w.t<t)this.advance();
     return this.frame;
   }
-  visibleSeries(f){return this.series.filter(x=>x.t<=f.report.t).slice(-200)}
+  visibleSeries(f){return this.series.filter(x=>x.t<=f.report.t).slice(-this.span)}
   detail(i,f){
     const w=this.w;
     const role=f.traits[i]?'Cooperator':'Defector';
@@ -832,7 +988,7 @@ const board=$('world'),motion=matchMedia('(prefers-reduced-motion: reduce)');
 board.innerHTML=base+'<g id="marks"></g><g id="dots"></g>';
 const marks=$('marks'),dots=$('dots');
 $('checks').innerHTML=titles.map((name,id)=>'<tr><th scope="row">'+name+'</th><td>'+(id&1?'Yes':'No')+'</td><td>'+(id&2?'Yes':'No')+'</td></tr>').join('');
-let record=new Record(),focus=-1,profit=false,places=[],f,queue=[],frac=1;
+let active=Parameters.base,record=new Record(active),focus=-1,profit=false,places=[],f,queue=[],frac=1;
 let playing=false,single=false,skipTarget=0,raf=0,last=0,credit=0,rendered=null;
 function report(){
   const n=f.report.t;
@@ -845,7 +1001,7 @@ function report(){
   $('pay').hidden=!profit;$('people').hidden=profit;
   if(profit){
     const peak=Math.max(...x.net);
-    const ceiling=[.001,.002,.005,.01,.02,.05,.1,.2,.5,1,2,4].find(v=>v>=peak)||4;
+    const ceiling=Parameters.ceiling(peak);
     $('max').textContent=String(ceiling);
     $('bars').innerHTML=x.net.map((v,i)=>'<div class="payrow"><span>'+titles[i]+'</span><div><i style="width:'+Math.min(100,(v||0)*100/ceiling)+'%"></i></div><strong>'+(v==null?'–':v>0&&v<.0005?'&lt;0.001':v.toFixed(3))+'</strong></div>').join('');
   }else{
@@ -919,7 +1075,7 @@ function tick(now){
     const factor=single ? .92 : $('speed').value==='slow'?2.3:1;
     frac=Math.min(1,frac+dt/(speed[f.phase]*factor));
     draw();
-    if(frac>=1&&single){stop();return}
+    if(frac>=1&&single){stop();save();return}
   }
   raf=requestAnimationFrame(tick);
 }
@@ -928,20 +1084,20 @@ function run(one=false){
   single=one;playing=!one;last=credit=0;
   controls();raf=requestAnimationFrame(tick);
 }
-function pauseOrPlay(){if(playing||single||skipTarget)stop();else run()}
+function pauseOrPlay(){if(playing||single||skipTarget){stop();save()}else run()}
 $('play').onclick=pauseOrPlay;
 $('step').onclick=()=>{
   const busy=playing||single;
   stop();
-  if(busy&&frac<1){frac=1;draw(true);return}
+  if(busy&&frac<1){frac=1;draw(true);save();return}
   run(true);
 };
 $('reset').onclick=()=>{
-  stop();focus=-1;record=new Record(record.w.p.h);queue=[];frac=1;f=record.frame;draw(true);
+  stop();focus=-1;record=new Record(active);queue=[];frac=1;f=record.frame;draw(true);save();
 };
 $('speed').onchange=()=>{last=credit=0};
 for(const key of ['soc','profit'])$(key).onclick=()=>{profit=key==='profit';rendered=null;report()};
-function select(i){focus=i;draw(true)}
+function select(i){focus=i;draw(true);if(!skipTarget)save()}
 let press=null;
 board.addEventListener('pointerdown',e=>{
   if(!e.isPrimary||e.button!==0||skipTarget)return;
@@ -967,53 +1123,91 @@ board.onkeydown=e=>{
   }
 };
 document.addEventListener('keydown',e=>{
-  if($('help').open||$('jump').open||e.altKey||e.metaKey||e.ctrlKey)return;
+  if($('help').open||$('settings').open||$('jump').open||e.altKey||e.metaKey||e.ctrlKey)return;
   if(e.key==='Escape'&&focus>=0)select(-1);
   if(e.code==='Space'&&(e.target===document.body||e.target===board)){
     e.preventDefault();if(!e.repeat)pauseOrPlay();
   }
 });
 $('tracking').onclick=()=>select(-1);
-$('open').onclick=()=>{stop();$('help').showModal()};
 $('go').onclick=()=>{stop();$('target').value=f.t||1;$('jump').showModal();$('target').select()};
 $('cancelJump').onclick=()=>$('jump').close();
 $('jumpForm').onsubmit=e=>{
   e.preventDefault();
   const t=$('target').valueAsNumber;
   if(!Number.isSafeInteger(t)||t<1||t>1600000)return;
-  $('jump').close();goTo(t);
+  $('jump').close();save(t);goTo(t);
 };
 function goTo(t){
   stop();queue=[];frac=1;
-  if(t<record.w.t)record=new Record(record.w.p.h);
+  if(t<record.w.t)record=new Record(active);
   if(t-record.w.t<=250){f=record.seek(t);draw(true);return}
-  skipTarget=t;controls();raf=requestAnimationFrame(tick);
+  skipTarget=t;f=record.frame;draw(true);controls();raf=requestAnimationFrame(tick);
 };
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&!skipTarget)stop()});
-// Recompute from round one. Preserve the comparison round and tracked player.
-function interval(h){
-  stop();
-  if(![10,40,50,100].includes(h))h=10;
-  $('interval').value=String(h);
-  document.querySelectorAll('[data-h]').forEach(el=>el.textContent=h);
-  if(h!==record.w.p.h){
-    record=new Record(h);queue=[];frac=1;f=record.frame;rendered=null;draw(true);
+const form=$('settingsForm'),fields=form.elements;
+for(const [name,[min,max,integer]] of Object.entries(Parameters.limits)){
+  const input=fields.namedItem(name);
+  if(input.type==='number')Object.assign(input,{min,max,step:integer?1:'any'});
+  else for(const n of [-1,0,1])input.add(new Option(['−1','0','+1'][n+1],String(n)));
+}
+for(const sel of [$('interval'),fields.namedItem('h')]){
+  for(const n of Parameters.intervals)sel.add(new Option(n+' rounds',String(n)));
+}
+function fill(options,t){
+  for(const name of Parameters.keys)fields.namedItem(name).value=String(options[name]);
+  fields.namedItem('round').value=String(t);
+}
+function save(t=f.t){
+  $('invalidLink').hidden=true;
+  if(location.protocol==='http:'||location.protocol==='https:'){
+    const hash=Parameters.link(active,t,focus);
+    if(hash!==location.hash)history.replaceState(null,'',hash);
   }
 }
-$('interval').onchange=()=>{
-  const t=f.t,h=Number($('interval').value),id=focus;
-  interval(h);
-  const hash=new URLSearchParams({interval:h,round:t});
-  if(id!==-1)hash.set('player',id+1);
-  if(location.protocol==='http:'||location.protocol==='https:')history.replaceState(null,'','#'+hash);
+function apply(options,t,write=true){
+  stop();
+  if(!Parameters.same(options,active)){
+    record=new Record(options);queue=[];frac=1;f=record.frame;rendered=null;
+  }
+  active=options;
+  $('interval').value=String(active.h);
+  $('initial').textContent=Parameters.initialCounts[active.initial]+' initial cooperators';
+  const edited=!Parameters.same(active,Parameters.base);
+  $('open').toggleAttribute('data-edited',edited);
+  $('open').title=edited?'Edit custom settings':'Edit model settings';
+  if(write)save(t);
   goTo(t);
+}
+$('open').onclick=()=>{
+  stop();fill(active,f.t);
+  $('settings').showModal();$('settings').scrollTop=0;
 };
+$('model').onclick=()=>{$('help').showModal();$('help').scrollTop=0};
+$('closeSettings').onclick=()=>$('settings').close();
+$('defaults').onclick=()=>fill(Parameters.base,100);
+$('example').onclick=()=>fill({...Parameters.base,initial:'d',seed:16630001,h:100,b:3.5},1500);
+form.onsubmit=e=>{
+  e.preventDefault();
+  const options={};
+  for(const key of Parameters.keys){
+    const field=fields.namedItem(key);
+    try{options[key]=Parameters.value(key,field.value)}
+    catch(error){
+      field.setCustomValidity('Check the value and range.');
+      field.reportValidity();field.setCustomValidity('');return;
+    }
+  }
+  const t=fields.namedItem('round').valueAsNumber;
+  if(!Number.isSafeInteger(t)||t<0||t>Parameters.maxRound)return;
+  $('settings').close();apply(options,t);
+};
+$('interval').onchange=()=>apply({...active,h:Number($('interval').value)},f.t);
 function bookmark(){
-  const hash=new URLSearchParams(location.hash.slice(1));
-  interval(Number(hash.get('interval')));
-  const t=Number(hash.get('round')),id=Number(hash.get('player'));
-  focus=Number.isInteger(id)&&id>=1&&id<=100?id-1:-1;
-  goTo(hash.get('round')==='0'?0:Number.isInteger(t)&&t>=1&&t<=1600000?t:100);
+  const {options,t,focus:id,error}=Parameters.parse(location.hash);
+  for(const dialog of [$('help'),$('settings'),$('jump')])if(dialog.open)dialog.close();
+  focus=id;$('invalidLink').hidden=!error;
+  apply(options,t,false);
 }
 window.addEventListener('hashchange',bookmark);
 f=record.frame;bookmark();
