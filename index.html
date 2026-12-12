@@ -1,1220 +1,859 @@
-<!DOCTYPE html>
-<html lang="en">
+<!doctype html>
+<html lang="ja">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Admission and Expulsion Simulator</title>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,300..800&display=swap" rel="stylesheet">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#102f36">
+<title>加入と在籍のシミュレータ ｜ 集団の選別と協力</title>
 <style>
-/* Layout A, Recorder: the dark board on top, the record of generations below it, then the rule tabs, the transport (play, step, restart, speed) and two links.
-   Below 960px one column, centred. From 960px the board fills the left column and the rest stands in a right column,
-   with Parameters always open. Key opens below the links at every width. */
-:root{color-scheme:light;--paper:#eef2f1;--panel:#fafcfb;--ink:#13262c;--muted:#52676d;--rule:#cdd8d6;--stage:#0d252e;--stage-2:#17363f;--stage-ink:#e2eef0;
-  --coop:#5fdcc6;--defect:#ff9050;--coop-ink:#0a8573;--defect-ink:#cf540c;--away:#ffd35c;--expel:#ff6fae;--focus:#1b7fbf;
-  --btn:#ffffff;--btn-line:#5f757b;--btn-hover:#dde9e7;--btn-down:#c6d8d5;--btn-on:#13262c;--btn-on-hover:#25454e;--track:#b4c6c3;
-  --font:"Bricolage Grotesque","Avenir Next","Segoe UI",system-ui,sans-serif;
-  /* controls, from the Design canvas artboard "Controls": every button, option and select shares these values */
-  --ctl-h:44px;--ctl-radius:8px;--ctl-border:1px;--ctl-font:14px;--ctl-weight:600;--ctl-pad:12px;--focus-w:3px;
-  --gap-1:4px;--gap-2:8px;--gap-3:12px;--gap-4:16px}
+:root{color-scheme:light;--ink:#112f36;--sub:#536e74;--bg:#f0f4f3;--line:#dae4e2;--teal:#007967;--light:#e7f6f1;--rust:#b84c1c;--shade:#f6f9f8;--radius:17px}
 *{box-sizing:border-box}
-html,body{margin:0}
-body{background:var(--paper);color:var(--ink);font-family:var(--font);font-size:14px;line-height:1.4;font-optical-sizing:auto;-webkit-text-size-adjust:100%}
-main{max-width:480px;margin:0 auto;display:flex;flex-direction:column;min-width:0}
-.side{display:flex;flex-direction:column;min-width:0}
-h1,h2,p{margin:0}
-a{color:var(--ink)}a:hover{color:var(--coop-ink)}
-button,input,select{font:inherit;color:inherit}
-:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
-canvas{display:block;width:100%}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-
-/* board */
-.stage{background:var(--stage);color:var(--stage-ink);padding:14px 12px 10px;display:flex;flex-direction:column;gap:8px;min-width:0}
-.head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 12px}
-/* the widths of #cGen, #cRound and #cFreq are reserved by the script for their longest text, so the line never rewraps during a run */
-#cGen,#cRound,#cFreq{display:inline-block}
-#cFreq{text-align:right}
-.head h1{font-size:16px;font-weight:700;font-stretch:88%;letter-spacing:-.005em;white-space:nowrap}
-.when{display:flex;gap:10px;margin-left:auto;font-size:12px;color:rgba(226,238,240,.72);font-variant-numeric:tabular-nums;white-space:nowrap}
-.stage.lapse #cRound{visibility:hidden}
-.status{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:13px;font-variant-numeric:tabular-nums}
-.status #cNote{min-width:0}
-.status .share{flex:none;white-space:nowrap;color:var(--coop);font-weight:700}
-@media (max-width:520px){.status{min-height:2.8em}}
-
-/* record */
-.record{background:var(--panel);border-bottom:1px solid var(--rule);padding:10px 12px 6px;min-width:0}
-
-/* controls: one height, one corner radius, one border, one label size and weight, one side padding.
-   Buttons and selects are var(--ctl-h) tall. An option group is a grid of equal cells inside one frame; one row of cells is var(--ctl-h) tall
-   with its frame. The group shows 4 cells in a row when its container is wide enough for the longest label, else 2 rows of 2. */
-.btn{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:var(--gap-2);flex:none;height:var(--ctl-h);margin:0;padding:0 var(--ctl-pad);
-  border:var(--ctl-border) solid var(--btn-line);border-radius:var(--ctl-radius);background:var(--btn);font-size:var(--ctl-font);font-weight:var(--ctl-weight);line-height:1;color:var(--ink);
-  white-space:nowrap;cursor:pointer;touch-action:manipulation}
-.btn:hover{background:var(--btn-hover)}
-.btn:active{background:var(--btn-down)}
-.btn svg{flex:none}
-.btn:disabled,.btn:disabled:hover{background:var(--paper);border-style:dashed;color:var(--muted);cursor:not-allowed}
-#play{width:var(--ctl-h);padding:0;border-color:var(--btn-on);background:var(--btn-on)}
-#play:hover{background:var(--btn-on-hover)}
-#play:active{background:#060f12}
-#play .ic-pause,#play[aria-pressed="true"] .ic-play{display:none}
-#play[aria-pressed="true"] .ic-pause{display:block}
-.btn:focus-visible,select:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:2px}
-.tabs{box-sizing:border-box;position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:calc(var(--ctl-h) - 2 * var(--ctl-border));gap:var(--ctl-border);
-  border:var(--ctl-border) solid var(--btn-line);border-radius:var(--ctl-radius);background:var(--btn-line);overflow:hidden}
-.tabs input{position:absolute;opacity:0;width:1px;height:1px;margin:0;pointer-events:none}
-.tabs label{box-sizing:border-box;display:flex;align-items:center;justify-content:center;min-width:0;padding:0 var(--ctl-pad);background:var(--btn);
-  font-size:var(--ctl-font);font-weight:var(--ctl-weight);line-height:1;color:var(--ink);white-space:nowrap;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}
-.tabs label:hover{background:var(--btn-hover)}
-.tabs label:active{background:var(--btn-down)}
-.tabs input:checked + label{background:var(--btn-on);color:#ffffff}
-.tabs input:checked + label:hover{background:var(--btn-on-hover)}
-.tabs input:checked + label:active{background:#060f12}
-.tabs input:disabled + label{background:var(--paper);color:var(--muted);cursor:not-allowed}
-.tabs input:focus-visible + label{outline:var(--focus-w) solid var(--focus);outline-offset:calc(-1 * var(--focus-w))}
-.rule{container:rule/inline-size;padding:var(--gap-3) var(--gap-3) 0;display:flex;flex-direction:column;gap:var(--gap-1)}
-@container rule (min-width:448px){.rule .tabs{grid-template-columns:repeat(4,minmax(0,1fr))}}
-#instNote{font-size:12.5px;color:var(--muted)}
-
-/* transport: play, step and restart on one row, the speed options below them */
-.transport{container:transport/inline-size;padding:var(--gap-3) var(--gap-3) 0;display:flex;flex-wrap:wrap;align-items:center;gap:var(--gap-2)}
-#reset{margin-left:auto}
-.tabs.speed{flex:1 1 100%}
-@container transport (min-width:400px){.tabs.speed{grid-template-columns:repeat(4,minmax(0,1fr))}}
-
-/* links and the two panels behind them */
-.links{padding:var(--gap-3);display:flex;flex-wrap:wrap;gap:var(--gap-2)}
-.btn .chev{transform:none}
-.btn[aria-expanded="true"] .chev{transform:rotate(180deg)}
-.btn[aria-expanded="true"]{background:var(--btn-down)}
-.btn[aria-expanded="true"]:hover{background:var(--btn-hover)}
-.sheet{container:sheet/inline-size;border-top:1px solid var(--rule);padding:var(--gap-3) var(--gap-3) var(--gap-4);display:grid;gap:var(--gap-3);min-width:0}
-.sheet[hidden]{display:none}
-.sheet h2{font-size:13px;font-weight:700;font-stretch:90%}
-.fine{color:var(--muted);font-size:12.5px;line-height:1.45}
-.field{display:grid;gap:var(--gap-1)}
-.field .name{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:13px}
-.field .name small{color:var(--muted);font-size:12px}
-.field output{font-weight:700;font-variant-numeric:tabular-nums}
-input[type=range]{width:100%;height:32px;margin:0;background:transparent;cursor:pointer;touch-action:pan-y;-webkit-appearance:none;appearance:none}
-input[type=range]::-webkit-slider-runnable-track{box-sizing:border-box;height:8px;border:1px solid var(--btn-line);border-radius:4px;background:var(--track)}
-input[type=range]::-moz-range-track{box-sizing:border-box;height:8px;border:1px solid var(--btn-line);border-radius:4px;background:var(--track)}
-input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;box-sizing:border-box;width:22px;height:22px;margin-top:-8px;border:2px solid #ffffff;border-radius:50%;background:var(--btn-on);box-shadow:0 0 0 1px var(--btn-on)}
-input[type=range]::-moz-range-thumb{box-sizing:border-box;width:22px;height:22px;border:2px solid #ffffff;border-radius:50%;background:var(--btn-on);box-shadow:0 0 0 1px var(--btn-on)}
-input[type=range]:hover::-webkit-slider-thumb{background:var(--btn-on-hover)}
-input[type=range]:hover::-moz-range-thumb{background:var(--btn-on-hover)}
-input[type=range]:active::-webkit-slider-thumb{background:#060f12}
-input[type=range]:active::-moz-range-thumb{background:#060f12}
-input[type=range]:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:2px;border-radius:var(--ctl-radius)}
-.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--gap-3)}
-@container sheet (max-width:399px){.two{grid-template-columns:minmax(0,1fr)}}
-select{box-sizing:border-box;width:100%;height:var(--ctl-h);margin:0;border:var(--ctl-border) solid var(--btn-line);border-radius:var(--ctl-radius);padding:0 calc(2 * var(--ctl-pad) + 12px) 0 var(--ctl-pad);
-  font-size:var(--ctl-font);font-weight:var(--ctl-weight);color:var(--ink);white-space:nowrap;text-overflow:ellipsis;cursor:pointer;-webkit-appearance:none;appearance:none;
-  background:var(--btn) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%2313262c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right var(--ctl-pad) center}
-select:hover{background-color:var(--btn-hover)}
-select:active{background-color:var(--btn-down)}
-select:disabled,select:disabled:hover{background-color:var(--paper);border-style:dashed;color:var(--muted);cursor:not-allowed}
-.readouts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 12px;margin:0}
-.readouts div{min-width:0}
-.readouts dt{font-size:12px;line-height:1.25;color:var(--muted);min-height:2.5em}
-.readouts dd{margin:2px 0 0;font-size:18px;line-height:1.1;font-weight:700;font-variant-numeric:tabular-nums}
-.key{display:grid;gap:6px;list-style:none;margin:0;padding:0;font-size:13px}
-.key li{display:flex;align-items:center;gap:8px}
-.key svg{flex:none}
-.rail{display:flex;flex-wrap:wrap;gap:4px 14px;list-style:none;margin:0;padding:0;font-size:13px;color:var(--muted)}
-.rail li.on{color:var(--ink);font-weight:700}
-
-/* desktop: two columns */
-@media (min-width:960px){
-  main{max-width:1440px;padding:16px;display:grid;grid-template-columns:minmax(0,1fr) 520px;gap:24px;align-items:start}
-  .stage{padding:14px 16px 12px}
-  #world{margin:0 auto}
-  .record{padding:10px 16px 6px}
-  .rule,.transport,.links{padding-left:var(--gap-4);padding-right:var(--gap-4)}
-  #openParams{display:none}
-  .sheet{padding:var(--gap-3) var(--gap-4) var(--gap-4);gap:var(--gap-2)}
-  #params.sheet[hidden]{display:grid}
-  #params{grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:var(--gap-4)}
-  #params h2,#params .two,#params .fine,#params .readouts{grid-column:1/-1}
-  .field .name small{display:block}
-  input[type=range]{height:28px}
-  .readouts{gap:8px 10px}
+body{margin:0;color:var(--ink);background:var(--bg);font:14px/1.6 -apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic UI",Meiryo,system-ui,sans-serif;font-variant-numeric:tabular-nums;-webkit-text-size-adjust:100%}
+h1,h2,h3,p{margin:0}h1{font-size:17px;letter-spacing:.025em;line-height:1.45}h2{font-size:17px;letter-spacing:.03em}h3{font-size:14px;margin:20px 0 8px}
+header{background:white;border-bottom:1px solid var(--line)}
+.wrap{width:min(1320px,96%);margin:auto}
+.bar,.actions,.toolbar,.set,.run,.meta,.heading,.chartline,.boardfoot,.measure,.dialogTop,.round,footer,#progress{display:flex;align-items:center;gap:10px}
+.bar{padding:15px 0;gap:12px}.title small{display:block;color:var(--sub);font:650 10px/1.45 -apple-system,system-ui,sans-serif;letter-spacing:.16em}
+.push{margin-left:auto}
+button,input,select{color:inherit;font:inherit;max-width:100%;min-width:0;font-size:13px;line-height:1.4;min-height:38px;border-radius:9px;background:#fff;border:1px solid #c9d8d6;padding:7px 12px;vertical-align:middle}
+button,select,summary{cursor:pointer;font-weight:600}
+button{display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;transition:background .14s}
+button:hover:not(:disabled),select:hover{background:#f2f8f5;border-color:#9ab2ae}
+button:disabled{opacity:.42;cursor:default}
+button svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+:focus-visible{outline:3px solid #27a98c;outline-offset:2px}
+button.solid{background:var(--teal);border-color:var(--teal);color:white;padding:8px 19px}
+button.solid:hover:not(:disabled){background:#005e51}
+.light,.text{background:transparent;border:0}.text,a{color:var(--teal)}.text{font-size:12px;padding:4px 7px;min-height:30px}
+.light b{border-radius:100%;border:1.5px solid;width:17px;line-height:15px}
+.controls{padding:18px 1px 10px}
+.toolbar,.heading,.meta,.chartline,.round,.boardfoot,.measure,footer,.dialogTop{justify-content:space-between}
+.meta,.units,footer,#span,.heading label,#ytitle,#mode{font-size:12px;color:var(--sub)}
+.meta{margin-top:4px;gap:6px}
+.set,.run{gap:6px}.run select{font-size:12px}
+#preset{min-width:216px}
+#progress{margin-top:7px;padding:9px 14px;background:white;border-radius:10px}
+progress{flex:1;min-width:40px;accent-color:var(--teal)}
+[hidden]{display:none!important}
+#notice:not(:empty){background:#fff4d9;padding:10px 16px;margin-bottom:13px;border-radius:10px;font-size:13px}
+.grid{display:grid;grid-template-columns:1.04fr 1fr;gap:16px;align-items:stretch}
+.panel{border-radius:var(--radius);padding:21px 23px;background:white;box-shadow:0 2px 4px #052f3510,0 0 0 1px #153a3a08;min-width:0}
+.stage{background:linear-gradient(125deg,#143b42,#09252f);color:#f1fbfd;display:flex;flex-direction:column}
+#gen,.key,.boardfoot{font-size:12px;color:#bed3d6}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:14px 0 17px}
+.stats span{color:#c6dbde;font-size:12px;white-space:nowrap}
+.stats strong{display:block;font:600 clamp(22px,2vw,30px)/1.3 -apple-system,system-ui,sans-serif;letter-spacing:-.03em}
+.stats small{font-size:12px;font-weight:500;color:#bed3d6;margin-left:4px;letter-spacing:0}
+.stats>div:first-child strong{color:#75e6cf}
+#board{display:grid;gap:7px;grid-template-columns:repeat(5,minmax(0,1fr));flex:1}
+#board button{padding:6px 7px 8px;background:#ffffff09;border:1px solid #ffffff21;position:relative;display:flex;flex-direction:column;gap:7px;min-height:52px}
+#board button:hover{background:#ffffff19;border-color:var(--accent)}
+#board .id{display:flex;justify-content:space-between;align-items:center;line-height:1.2;width:100%;font-size:11px;color:#c7dcdf;font-weight:500}
+.id b{color:white;font-size:12px;font-weight:550}
+.id em{font-style:normal;border-left:3px solid var(--accent);padding-left:5px}
+.people{display:flex;justify-content:space-evenly;align-items:center;width:100%;height:14px;gap:1px}
+.dot{width:11px;height:11px;display:inline-block;border-radius:50%;color:#6fe2c9;background:currentColor;vertical-align:middle;position:relative;flex-shrink:0}
+.dot.d{border-radius:2px;transform:rotate(45deg) scale(.83);color:#ffaf74}
+.dot.off{background:transparent;border:1.3px solid;opacity:.7}
+.dot.act:after{content:"";display:block;position:absolute;background:#0f363b;inset:31%;border-radius:50%}
+.dot.empty{background:#ffffff1a;width:6px;height:6px;margin:2.5px}
+.key,#legend{display:flex;flex-wrap:wrap;align-items:center;gap:5px 15px;font-size:11px}
+.key span{display:inline-flex;align-items:center;gap:5px}.key{margin:15px 0 11px}.key span:last-child{margin-left:auto}
+.boardfoot{border-top:1px solid #ffffff26;padding-top:9px;margin-top:auto;font-size:11px}
+.boardfoot button{border:0;padding:2px 0;background:none;color:#87ead4;min-height:25px;font-size:12px}
+.boardfoot button:hover:not(:disabled){background:none;text-decoration:underline}
+.graph{display:flex;flex-direction:column}
+.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;padding:4px;border-radius:11px;background:#eef3f2;margin:15px 0 13px}
+.tabs button{padding:5px 0;border:0;min-height:32px;background:none;color:var(--sub)}
+.tabs button[aria-pressed=true]{color:var(--teal);background:white;box-shadow:0 1px 4px #0d333520}
+.chartline select,.heading select{font-size:12px;padding:5px 8px;min-height:32px;border-radius:8px;color:var(--ink)}
+#plot{position:relative;flex:1;min-height:192px;margin:7px 0}
+#chart{position:absolute;width:100%;height:100%;touch-action:pan-y}
+#tip{position:absolute;z-index:1;pointer-events:none;font-size:11px;background:#112e36f5;color:white;padding:8px 11px;border-radius:9px;line-height:1.8}
+#legend{font-size:12px;min-height:22px;gap:4px 14px}
+.tag,.legendItem{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+.swatch{display:inline-block;height:10px;width:10px;border-radius:3px;vertical-align:middle}
+#chartNote,.explain,.note{font-size:12px;color:var(--sub);line-height:1.75;border-radius:10px;background:var(--shade);padding:10px 13px;margin-top:12px}
+.measure{padding:22px 1px 10px;flex-wrap:wrap;gap:3px}.measure h2{font-size:14px}.measure span{margin-left:8px;color:var(--sub);font-weight:500;font-size:13px}
+.tablePanel{margin-bottom:16px}.units{margin:5px 0 10px}
+.scroll{max-width:100%;overflow-x:auto}
+table{font-size:13px;width:100%;border-spacing:0;white-space:nowrap;text-align:right}
+th,td{padding:10px 12px;border-bottom:1px solid #e6eeed}
+th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:white;z-index:1}
+thead th,thead th:first-child{font-size:12px;color:var(--sub);font-weight:500;background:#f3f7f6}
+th{font-weight:600}td small{color:var(--sub);font-size:11px}
+tr:last-child td,tr:last-child th{border-bottom:0}
+.net{font-weight:700}.plus{color:var(--teal)}.minus{color:var(--rust)}.dim{color:#718589}
+tr.base td,tr.base th{background:#f3faf8}
+td .spark{display:inline-block;min-width:44px;width:6vw;max-width:92px;height:7px;margin-right:9px;border-radius:2px;background:#ebf0ef;vertical-align:middle;text-align:left}
+.spark i{display:block;height:100%;border-radius:2px}
+.explain{background:var(--light);color:#185c51;font-size:13px}
+details{border-top:1px solid var(--line);margin-top:15px;padding:12px 0 0}
+summary{font-size:13px;color:#2d6267}details p,.prose p{font-size:13px;line-height:1.85;margin:10px 0;color:#496268}
+#rates{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:16px 0}
+#rates div{padding:11px 14px;border:1px solid var(--line);border-radius:10px}
+#rates strong{display:block;font-size:23px;font-weight:600}
+#rates small,#rates span{color:var(--sub);font-size:12px}
+#judgments p{margin-top:12px;font-size:13px}
+footer{gap:6px 18px;padding:4px 0 28px;flex-wrap:wrap}
+dialog{border:0;color:var(--ink);margin:auto;padding:0;border-radius:18px;box-shadow:0 12px 64px #0b28392b;width:min(730px,96vw);max-width:96vw;max-height:91dvh}
+dialog::backdrop{background:#0a282fb0;backdrop-filter:blur(3px)}
+.dialogTop{padding:14px 22px 12px;position:sticky;top:0;background:white;border-bottom:1px solid var(--line);z-index:2}
+#close{font-size:22px;padding:2px 8px;min-height:30px}
+#content{padding:6px 22px 23px}
+#content h3{font-size:15px}#content table{font-size:12px}#content td,#content th{padding:8px}
+.fields{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 16px}
+.fields label,.box{display:flex;flex-direction:column;font-size:12px;gap:4px;min-width:0}
+.fields input,.fields select{width:100%;font-size:14px;padding:7px}
+.fields.mix{grid-template-columns:repeat(4,1fr)}
+.btns{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:12px 0}.btns button{white-space:normal}
+.apply{position:sticky;bottom:0;background:white;border-top:1px solid var(--line);margin:18px 0 -15px;padding:12px 0;display:flex;align-items:center;justify-content:space-between;gap:8px}
+#invalid{color:#b1451c;font-size:13px}
+@media(max-width:1090px){
+ .panel{padding:16px}.grid{gap:12px}#board{gap:5px}#board button{padding:6px 5px}.dot{width:9px;height:9px}.id b,#board .id{font-size:10px}.key{gap:5px 9px}#plot{min-height:165px}
+ .stats span{font-size:11px}.stats small{font-size:11px}.key span:last-child{margin:0}
 }
+@media(max-width:900px){
+ .wrap{width:min(96%,720px)}.grid{grid-template-columns:1fr}.toolbar{flex-wrap:wrap}.set,.run{width:100%}.set select{flex:1}.run button{flex:1}.run #restart{flex:none}
+ .dot{width:12px;height:12px}#board button{padding:8px}.id b,#board .id{font-size:12px}#plot{min-height:230px}#rates{grid-template-columns:1fr 1fr}
+ .stats strong{font-size:26px}.key span:last-child{margin-left:auto}
+}
+@media(max-width:580px){
+ .wrap{width:calc(100% - 22px)}.bar{gap:8px;padding:11px 0}.brand{width:29px;height:29px}.title small{font-size:8px}h1{font-size:14px}h2{font-size:15px}
+ .actions{gap:3px}.actions .light span{display:none}.actions button{padding:5px;min-height:32px;font-size:12px}.actions svg{width:14px}
+ .controls{padding:12px 0 8px}.toolbar{gap:8px}.run{gap:4px}.run button,.run select,.run .solid{font-size:12px;padding:6px 5px;gap:3px}
+ #speed{width:71px}.run svg{width:13px}.meta{font-size:10px}.text{font-size:11px;padding:4px}#preset{min-width:0}
+ .panel{padding:14px 12px;border-radius:13px}.stats{gap:4px}.stats span{font-size:10px}.stats strong{font-size:22px}.stats small{font-size:10px;margin-left:2px}
+ #board{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}#board button{padding:5px;min-height:45px;gap:4px}
+ #board .id,.id b{font-size:10px}.dot{width:9px;height:9px}.key{font-size:10px;gap:5px 9px}.key span:last-child{margin:0}.boardfoot,#gen,.boardfoot button{font-size:11px}
+ .tabs button{font-size:12px}.chartline select,.heading select{font-size:12px;max-width:148px}.heading{gap:4px;flex-wrap:wrap}.heading label,#ytitle,#span,#legend{font-size:11px}
+ #plot{min-height:182px}#legend{gap:5px 9px}.legendItem{gap:4px}.swatch{width:8px;height:8px}
+ .measure{padding-top:15px}.measure h2{font-size:13px}.measure span{font-size:11px;margin-left:3px}td,th{padding:9px 7px;font-size:12px}
+ #rates{gap:6px}#rates div{padding:8px}#rates span,#rates small{font-size:11px}#rates strong{font-size:20px}
+ .fields,.fields.mix{grid-template-columns:repeat(2,1fr);gap:9px}#content{padding:2px 13px 19px}.dialogTop{padding:12px}
+ #ref{max-width:110px}#gain{font-size:12px}#progress{flex-wrap:wrap}#progress span{width:100%;font-size:12px}
+}
+@media(max-width:360px){.dot{width:7px;height:7px}#board button{padding:4px}#board .id,.id b{font-size:9px}.id em{padding-left:2px}.stats span{font-size:9px}.run button,.run .solid{font-size:11px;padding:4px}.run svg{display:none}#restart svg{display:inline}.actions svg{display:none}}
+.swipe{display:none}@media(max-width:1120px){.swipe{display:inline}}@media(max-width:580px){td .spark{display:none}.meta{align-items:center}.text#longrun{padding:2px}.meta span{min-width:0}.stage #board .id b{font-size:10px}}
+
 </style>
 </head>
 <body>
-<main>
-
-<section class="stage" id="stage" aria-label="Simulation">
-  <div class="head">
-    <h1>Admission and expulsion</h1>
-    <p class="when"><span id="cGen">Generation 1</span><span id="cRound">Round 1 of 10</span></p>
+<header><div class="wrap bar">
+ <svg class="brand" width="37" height="37" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#123943"/><g fill="#79e0cc"><circle cx="13" cy="13" r="4.7"/><circle cx="27" cy="13" r="4.7"/><circle cx="13" cy="27" r="4.7"/></g><path fill="#ffad6c" d="m27 21 6 6-6 6-6-6z"/></svg>
+ <div class="title"><h1>加入と在籍のシミュレータ</h1><small>ADMISSION &amp; EXPULSION　/　13</small></div>
+ <div class="push actions"><button id="help" class="light" aria-label="指標の読み方"><b>?</b><span> 読み方</span></button><button id="download" class="line"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2v10m-4-4 4 4 4-4M3 12v5h14v-5"/></svg>保存</button></div>
+</div></header>
+<main class="wrap">
+ <section class="controls" aria-label="試行の操作">
+  <div class="toolbar">
+   <div class="set">
+    <select id="preset" aria-label="実験条件"></select>
+    <button class="line" id="settings"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 6h5m4 0h7M2 14h9m4 0h3"/><circle cx="9" cy="6" r="2"/><circle cx="13" cy="14" r="2"/></svg>設定</button>
+   </div>
+   <div class="run">
+    <button id="play" class="solid">再生</button><button id="step" title="1ラウンド進める">＋1</button><button id="next">＋100</button>
+    <button id="fast">＋1万</button>
+    <select id="speed" aria-label="再生速度"><option value="1">1回/秒</option><option value="10" selected>10回/秒</option><option value="100">100回/秒</option><option value="1000">千回/秒</option><option value="max">最高速</option></select>
+    <button id="restart" title="同じ条件の第0回に戻す" aria-label="初期状態に戻す"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8a7 7 0 1 1 .7 6M3 3v5h5"/></svg></button>
+   </div>
   </div>
-  <canvas id="world" role="img" aria-label="Tables of up to 5 players, with unaffiliated players below. Circles are cooperators and diamonds are defectors."></canvas>
-  <div class="status">
-    <span id="cNote" aria-live="off"></span>
-    <span class="share"><span id="cFreq">50%</span> cooperate</span>
-  </div>
-</section>
-
-<div class="side">
-<section class="record" aria-label="Record by generation">
-  <canvas id="chart" role="img" aria-label="Record by generation: snapshots of the tables above the share of cooperators, of players in a game and of empty tables, with flags where a rule or parameter changed."></canvas>
-</section>
-
-<section class="rule" aria-label="Who is screened">
-  <div class="tabs" role="radiogroup" aria-label="Who is screened">
-    <input type="radio" name="inst" id="in0" value="00"><label for="in0">No screening</label>
-    <input type="radio" name="inst" id="in1" value="10"><label for="in1">At entry</label>
-    <input type="radio" name="inst" id="in2" value="01"><label for="in2">Expulsion</label>
-    <input type="radio" name="inst" id="in3" value="11" checked><label for="in3">Both</label>
-  </div>
-  <p id="instNote"></p>
-</section>
-
-<div class="transport">
-  <button id="play" class="btn" type="button" aria-label="Play" aria-pressed="false">
-    <svg class="ic-play" aria-hidden="true" width="18" height="18" viewBox="0 0 18 18"><path d="M5 2.2 15.6 9 5 15.8Z" fill="#ffffff"/></svg>
-    <svg class="ic-pause" aria-hidden="true" width="18" height="18" viewBox="0 0 18 18"><rect x="3" y="2" width="4.5" height="14" rx="1" fill="#ffffff"/><rect x="10.5" y="2" width="4.5" height="14" rx="1" fill="#ffffff"/></svg>
-  </button>
-  <button id="step" class="btn" type="button">Step</button>
-  <button id="reset" class="btn" type="button"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path d="M13.2 8.6A5.3 5.3 0 1 1 11.6 4" fill="none" stroke="#13262c" stroke-width="1.9" stroke-linecap="round"/><path d="M12.6 1.3v3.9H8.7" fill="none" stroke="#13262c" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>Restart</button>
-  <div class="tabs speed" role="radiogroup" aria-label="Speed">
-    <input type="radio" name="speed" id="sp0" value="slow"><label for="sp0">Slow</label>
-    <input type="radio" name="speed" id="sp1" value="normal" checked><label for="sp1">Normal</label>
-    <input type="radio" name="speed" id="sp2" value="fast"><label for="sp2">Fast</label>
-    <input type="radio" name="speed" id="sp3" value="lapse"><label for="sp3">Time-lapse</label>
-  </div>
-</div>
-
-<div class="links">
-  <button id="openParams" class="btn" type="button" aria-expanded="false" aria-controls="params">Parameters <svg class="chev" aria-hidden="true" width="12" height="8" viewBox="0 0 12 8"><path d="M1 1.5 6 6.5 11 1.5" fill="none" stroke="#13262c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-  <button id="openKey" class="btn" type="button" aria-expanded="false" aria-controls="keyPanel">Key <svg class="chev" aria-hidden="true" width="12" height="8" viewBox="0 0 12 8"><path d="M1 1.5 6 6.5 11 1.5" fill="none" stroke="#13262c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-</div>
-
-<section class="sheet" id="params" aria-label="Parameters" hidden>
-  <h2>Parameters</h2>
-  <div class="field">
-    <div class="name"><label for="m">Migration rate <small>chance a member migrates each round</small></label><output id="mOut" for="m">0.08</output></div>
-    <input id="m" type="range" min="0" max="1" step="0.01" value="0.08">
-  </div>
-  <div class="field">
-    <div class="name"><label for="b">Benefit per cooperator <small>shared equally among participants</small></label><output id="bOut" for="b">1.80</output></div>
-    <input id="b" type="range" min="1.1" max="1.9" step="0.05" value="1.8">
-  </div>
-  <div class="field">
-    <div class="name"><label for="eps">Evaluation error <small>chance an action is recorded as its opposite</small></label><output id="epsOut" for="eps">0.00</output></div>
-    <input id="eps" type="range" min="0" max="0.3" step="0.01" value="0">
-  </div>
-  <div class="field">
-    <div class="name"><label for="unknownScore">Assessment before first observation</label>
-      <select id="unknownScore"><option value="-1">−1</option><option value="0" selected>0</option><option value="1">+1</option></select></div>
-  </div>
-  <p class="fine" id="observationNote">Only people who played together record each other’s actions. Each player carries their own assessment when moving. This setting gives everyone the same starting value. When B sees A cooperate for the first time, B rates A +1 if the observation is correct. Anyone who has never observed A still uses their initial assessment of A.</p>
-  <div class="field">
-    <div class="name"><label for="xp">Review chance <small>chance a table reviews its members in a round</small></label><output id="xpOut" for="xp">1.00</output></div>
-    <input id="xp" type="range" min="0" max="1" step="0.05" value="1">
-  </div>
-  <div class="field">
-    <div class="name"><label for="mu">Mutation rate</label><output id="muOut" for="mu">0.005</output></div>
-    <input id="mu" type="range" min="0" max="0.05" step="0.001" value="0.005">
-  </div>
-  <div class="two">
-    <div class="field"><div class="name"><label for="rule">Screening rule</label></div>
-      <select id="rule"><option value="highest">Highest score stays</option><option value="members">Sitting members decide</option><option value="record" selected>Other candidates judge</option></select></div>
-    <div class="field"><div class="name"><label for="xrev">Expulsion review</label></div>
-      <select id="xrev"><option value="every" selected>Every round</option><option value="defect">After a defection</option></select></div>
-    <div class="field"><div class="name"><label for="choice">Leaving by choice</label></div>
-      <select id="choice"><option value="off">Off</option><option value="on" selected>On</option></select></div>
-    <div class="field"><div class="name"><label for="tableCap">Players per table</label></div>
-      <select id="tableCap"><option value="2">2</option><option value="4">4</option><option value="5" selected>5</option><option value="10">10</option><option value="20">20</option></select></div>
-    <div class="field"><div class="name"><label for="seats">Seats in total</label></div>
-      <select id="seats"><option value="80">80, in 16 tables</option><option value="100" selected>100, in 20 tables</option><option value="140">140, in 28 tables</option></select></div>
-    <div class="field"><div class="name"><label for="init">Cooperators at the start</label></div>
-      <select id="init"><option value="0.5" selected>Half</option><option value="0">None, as in the original</option></select></div>
-  </div>
-  <p class="fine">Changing group size, total capacity, the starting mix or the initial assessment restarts the run. Other changes apply at the next round.</p>
-  <h2>Current values</h2>
-  <dl class="readouts" aria-label="Current values">
-    <div><dt>Cooperators</dt><dd id="sC">–</dd></div>
-    <div><dt>Cooperators in a game</dt><dd id="sPC">–</dd></div>
-    <div><dt>Defectors in a game</dt><dd id="sPD">–</dd></div>
-    <div><dt>Turned away</dt><dd id="sAway">–</dd></div>
-    <div><dt>Expelled</dt><dd id="sExp">–</dd></div>
-    <div><dt>Reviews</dt><dd id="sRev">–</dd></div>
-    <div><dt>Declined</dt><dd id="sDecl">–</dd></div>
-    <div><dt>Left by choice</dt><dd id="sLeft">–</dd></div>
-    <div><dt>Unaffiliated</dt><dd id="sUn">–</dd></div>
-    <div><dt>Empty tables</dt><dd id="sEmpty">–</dd></div>
-    <div><dt>Empty all generation</dt><dd id="sEmptyGen">–</dd></div>
-    <div><dt>Out all generation</dt><dd id="sOutGen">–</dd></div>
-  </dl>
-  <p class="fine">Shares count all 100 players. Game, exclusion and empty-table figures refer to the last finished round; the all-generation figures to the last finished generation.</p>
-</section>
-
-<section class="sheet" id="keyPanel" aria-label="Key" hidden>
-  <h2>Key</h2>
-  <ul class="key" aria-label="Players">
-    <li><svg width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="#0a8573"/></svg>Cooperator</li>
-    <li><svg width="16" height="16" aria-hidden="true"><path d="M8 0.5 15.5 8 8 15.5 0.5 8Z" fill="#cf540c"/></svg>Defector</li>
-    <li><svg width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="4" fill="#8aa0a4"/><circle cx="8" cy="8" r="7" fill="none" stroke="#13262c" stroke-width="1.5"/></svg>Joined this round</li>
-    <li><svg width="24" height="16" aria-hidden="true"><line x1="1" y1="8" x2="23" y2="8" stroke="#b98a00" stroke-width="2.4" stroke-dasharray="5 4"/></svg>Turned away</li>
-    <li><svg width="24" height="16" aria-hidden="true"><line x1="1" y1="8" x2="23" y2="8" stroke="#d6337f" stroke-width="2.4"/></svg>Expelled</li>
-    <li><svg width="24" height="16" aria-hidden="true"><line x1="2" y1="8" x2="22" y2="8" stroke="#13262c" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="0.5 4"/></svg>Declined or left by choice</li>
-  </ul>
-  <p class="fine">The number in a table is the average threshold of its members, or, once the table has played, its cooperators out of its players. <span id="ruleNote">Each judge uses their own observations.</span></p>
-  <ul class="key" aria-label="Record">
-    <li><svg width="18" height="10" aria-hidden="true"><line x1="0" y1="5" x2="18" y2="5" stroke="#0a8573" stroke-width="3"/></svg>Cooperators</li>
-    <li><svg width="18" height="10" aria-hidden="true"><rect x="0" y="1" width="18" height="9" fill="#0a8573" fill-opacity=".2"/></svg>Cooperators in a game</li>
-    <li><svg width="18" height="10" aria-hidden="true"><line x1="0" y1="5" x2="18" y2="5" stroke="#cf540c" stroke-width="2"/></svg>Defectors in a game</li>
-    <li><svg width="18" height="10" aria-hidden="true"><line x1="0" y1="5" x2="18" y2="5" stroke="#1b7fbf" stroke-width="2" stroke-dasharray="4 3"/></svg>Empty tables</li>
-  </ul>
-  <p class="fine">Each snapshot shows the tables at that generation, coloured by their share of cooperators. Flags mark a change of rule or parameter.</p>
-  <ol class="rail" aria-label="Phases of a round">
-    <li id="ph0">Move</li><li id="ph1">Seat</li><li id="ph2">Screen</li><li id="ph3">Play</li><li id="ph4">Score</li><li id="ph5" hidden>Expel</li><li id="ph6">Learn</li>
-  </ol>
-  <p class="fine">Model: group membership persists between rounds, extending <a href="https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0108423">Nakamaru &amp; Yokoyama (2014)</a>.</p>
-</section>
-</div>
-
+  <div class="meta"><span id="setup"></span><button id="longrun" class="text">長期実行 ↗</button></div>
+  <div hidden id="progress"><span></span><progress></progress><button id="stop">停止</button></div>
+ </section>
+ <div id="notice" role="status"></div>
+ <div class="grid">
+  <section class="panel stage" aria-label="集団と個体">
+   <div class="round"><h2 id="round"></h2><span id="gen"></span></div>
+   <div class="stats" id="stats"></div>
+   <div id="board" aria-label="集団ごとの候補と当期純利得"></div>
+   <div class="key"><span><i class="dot c"></i> 協力者</span><span><i class="dot d"></i> 非協力者</span><span><i class="dot c off"></i> 不参加</span><span><i class="dot c act"></i> 投資</span><span>数値は当期純利得</span></div>
+   <div class="boardfoot"><span id="boardNote"></span><button id="allGroups">個別の利得一覧 →</button></div>
+  </section>
+  <section class="panel graph">
+   <div class="heading"><h2>時間変化</h2><span id="span"></span></div>
+   <div id="tabs" class="tabs" aria-label="時系列の指標"><button data-chart="profit">純利得</button><button data-chart="coop">協力と投資</button><button data-chart="info">評判</button><button data-chart="groups">集団数</button></div>
+   <div class="chartline"><div id="ytitle"></div><select aria-label="グラフの表示方法" id="view"></select></div>
+   <div id="plot"><canvas id="chart" tabindex="0" role="img" aria-label="時系列。左右のキーで区間を確認"></canvas><div id="tip" hidden></div></div>
+   <div id="legend"></div>
+   <div id="chartNote"></div>
+  </section>
+ </div>
+ <div class="measure"><h2>測定期間 <span id="window"></span></h2><div><button class="text" id="zero">次の回から集計</button><button class="text" id="rewind">全期間に戻す</button></div></div>
+ <section class="panel tablePanel">
+  <div class="heading"><h2>規則別の利得</h2><label>差の基準 <select id="ref"></select></label></div>
+  <p class="units">1集団100ラウンドあたり。ゲームが成立しなかった回も含む。集団数は直近の1回。<span class="swipe"> 表は横にスクロールできる。</span></p>
+  <div class="scroll" id="rules"></div>
+  <div class="explain" id="gain"></div>
+  <details id="components"><summary>利得差の内訳と、協力者が参加するまでの過程</summary><div id="flows"></div></details>
+ </section>
+ <section class="panel tablePanel" id="reputation">
+  <div class="heading"><h2>評判と実際の行動</h2><select id="filter" aria-label="評判の集計対象"></select></div>
+  <p class="units">参加を決める直前、同じ集団の候補同士で参照できる評判を、観察者と相手の向き別に数える。</p>
+  <div id="rates"></div><div id="matrix" class="scroll"></div>
+  <div id="judgments"></div>
+  <details id="sources"><summary>直接観察とゴシップ、情報の古さ、投資の予測力</summary><div id="moreRep"></div></details>
+ </section>
+ <section class="panel tablePanel" id="pop"><div class="heading"><h2>集団の増減と規則の普及</h2><span id="mode"></span></div><div id="population"></div></section>
+ <footer>1回の試行の記録。集団やラウンドを独立な反復として扱わない。<span>モデルの出発点　<a href="https://doi.org/10.1371/journal.pone.0108423" target="_blank" rel="noopener">Nakamaru &amp; Yokoyama (2014)</a></span><a id="older" href="./v12.html">旧版（英語・第12版）</a></footer>
 </main>
-
-<script id="model">
-/* ---------- model (independent of drawing; also runs under node) ---------- */
-var Model = (function () {
-  'use strict';
-  var N = 100, CAP = 5, H = 10, BETA = 2, SMAX = 5, KMAX = 6;
-
-  function mulberry32(a) {
-    return function () {
-      a |= 0; a = (a + 0x6D2B79F5) | 0;
-      var t = Math.imul(a ^ (a >>> 15), 1 | a);
-      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
+<dialog id="modal" aria-labelledby="subject"><div class="dialogTop"><h2 id="subject"></h2><button class="light" id="close" aria-label="閉じる">×</button></div><div id="content"></div></dialog>
+<script>
+/* Admission and expulsion, simulator 13. Decisions use only private information.
+   Diagnostics read the true strategy but never change decisions, payoffs, or RNG. */
+'use strict';
+const Simulation=(()=>{
+const N=100, K=4, M=5, START=20, MAX=40, NONE=9;
+const defaults={seed:16630002,initial:'seed',h:10,reset:'keep',mode:'fixed',mix:[5,5,5,5],
+  move:.08,b:1.8,mu:.005,beta:2,eps:0,f:0,d:0,g:0,up:0,ug:0,common:false,
+  check:0,expel:0,msg:0,individual:false,bg:20,mg:.005,den:'cap',delta:.01};
+const names=('exposure cAll cCandidate players cPlay cEntry cStay cInvest dInvest games seats checks expelled refused declines sent gross cost net '+
+'empty single obs errors cDenied cWouldJoin cWouldPlay dAdmitted change births deaths direct heard pairs old knownWrongAfterChange '+
+'cPos cZero cNeg cMissing dPos dZero dNeg dMissing '+
+'posPlays posInvest negPlays negInvest zeroPlays zeroInvest unkPlays unkInvest '+
+'directKnown directRight heardKnown heardRight cFloor dFloor signDisagree judgePairs ageTotal cWish dWish cAllowed dAllowed cJoined dJoined '+
+'cFalseOld cFalseOther dFalseOld dFalseOther cChecked dChecked cDeniedEntry cDeniedStay cDirectNeg cHeardNeg dDirectPos dHeardPos '+
+'cDirect cHeard dDirect dHeard cAfterSwitch dAfterSwitch cEntryInvest cStayInvest dEntryInvest dStayInvest').split(' ');
+const I=Object.fromEntries(names.map((k,i)=>[k,i])), L=names.length;
+const vec=()=>new Float64Array(L),pool=n=>Array.from({length:n},vec);
+function add(a,b){for(let j=0;j<L;j++)a[j]+=b[j];return a}
+function sum(v){let a=vec();for(let r of v)add(a,r);return a}
+const int= (x,n)=>Number.isInteger(x)&&x>=0&&x<=n;
+function config(o={}){
+  const c={...defaults,...o};c.mix=c.mix.slice();
+  if(!int(c.seed,2147483600)||![10,20,40].includes(c.h)||!['keep','clear','shift'].includes(c.reset)||
+    !['seed','half','c','d'].includes(c.initial)||!['fixed','copy','turn'].includes(c.mode)||
+    !['cap','person'].includes(c.den)||c.mix.length!==4||c.mix.some(x=>!int(x,START))||c.mix.reduce((s,x)=>s+x,0)!==START)throw Error('初期の集団数の合計を20にしてください。シードは0～2147483600の整数です。');
+  for(let k of ['eps','f','d','g','move','mu','mg','delta','check','expel','msg','bg','beta','b','up','ug']){
+    const [lo,hi]=k==='up'||k==='ug'?[-1,1]:k==='b'?[1,5]:k==='bg'?[0,40]:k==='beta'?[0,10]:[0,1];
+    if(!Number.isFinite(c[k])||c[k]<lo||c[k]>hi)throw Error(k+' の範囲を確認してください。');
   }
-  function shuffle(arr, rng) {
-    for (var i = arr.length - 1; i > 0; i--) {
-      var j = Math.floor(rng() * (i + 1));
-      var t = arr[i]; arr[i] = arr[j]; arr[j] = t;
-    }
-    return arr;
+  return c;
+}
+/* SplitMix64: split the limbs only in the inner loop. 53 bits exactly as in C. */
+const imul=Math.imul;
+function high(a,b){
+  const al=a&65535,bl=b&65535,ah=a>>>16,bh=b>>>16;
+  return ah*bh+Math.floor((ah*bl+al*bh+((al*bl)>>>16))/65536);
+}
+class Mix{
+  constructor(s){this.l=Number(s&0xffffffffn);this.h=Number((s>>32n)&0xffffffffn)}
+  next(){
+    let x=this.l+0x7f4a7c15,y=this.h+0x9e3779b9+(x>=4294967296?1:0);
+    this.l=x=x>>>0;this.h=y=y>>>0;
+    x^=x>>>30|y<<2;y^=y>>>30;
+    y=high(x,0x1ce4e5b9)+imul(y,0x1ce4e5b9)+imul(x,0xbf58476d)|0;x=imul(x,0x1ce4e5b9);
+    x^=x>>>27|y<<5;y^=y>>>27;
+    y=high(x,0x133111eb)+imul(y,0x133111eb)+imul(x,0x94d049bb)|0;x=imul(x,0x133111eb);
+    this.a=(x^(x>>>31|y<<1))>>>0;this.b=(y^y>>>31)>>>0;
+    return this.b/4294967296+(this.a>>>11)/9007199254740992;
   }
-  function range(n) { var a = new Array(n); for (var i = 0; i < n; i++) a[i] = i; return a; }
-
-  /* The simulation and the independent observation errors use separate random streams. */
-  function create(opts) {
-    var G = opts.groups | 0, cap = (opts.cap | 0) || CAP;
-    var seed = (opts.seed >>> 0) || 1;
-    var rng = mulberry32(seed), rng2 = mulberry32((seed ^ 0x9E3779B9) >>> 0);
-    var st = {
-      N: N, cap: cap, H: H, G: G, rng: rng, rng2: rng2,
-      unknownByObserver: new Int8Array(N).fill(opts.unknownScore ?? 0),
-      observed: new Uint8Array(N * N),
-      errorRng: mulberry32(seed ^ 0x7c0a13ab),
-      kpa: new Int8Array(N),               /* participation threshold -6..+6 (version 6) */
-      rec: new Int8Array(N * N),           /* rec[i * N + j]: the record that player i keeps of player j, -5..+5 (version 6) */
-      left: new Uint8Array(N),             /* gave up the seat by choice in this round: 1 newcomer (declined), 2 sitting member (exited) */
-      xflag: new Uint8Array(G),            /* the most recent game of the group had a defector and no review has followed it (expulsion review) */
-      review: new Uint8Array(G),           /* 1 = the group would review its sitting members in this round (the conditions of the review passed) */
-      strat: new Uint8Array(N),            /* 1 = cooperator, 0 = defector */
-      k: new Int8Array(N),                 /* exclusion threshold -6..+6 */
-      s: new Int8Array(N),                 /* own action history, -5..+5 */
-      L: new Float64Array(N),              /* accumulated payoff within the generation */
-      group: new Int16Array(N).fill(-1),   /* group; -1 = unaffiliated */
-      seat: new Int8Array(N).fill(-1),     /* seat within the group 0..cap-1 */
-      newcomer: new Uint8Array(N),         /* seated in this round */
-      excluded: new Uint8Array(N),         /* 1 = turned away at entry, 2 = expelled */
-      played: new Uint8Array(N),           /* played in this round */
-      moved: new Uint8Array(N),            /* left voluntarily in this round */
-      seats: new Int16Array(G * cap).fill(-1),
-      gameHeld: new Uint8Array(G), gameN: new Uint8Array(G), gameC: new Uint8Array(G),
-      generation: 1, round: 0,
-      acc: { partC: 0, partD: 0, rejected: 0, expelled: 0, rounds: 0 }
-    };
-    var nC = Math.round(opts.initC * N);
-    var order = shuffle(range(N), rng);
-    for (var j = 0; j < N; j++) st.strat[order[j]] = j < nC ? 1 : 0;
-    for (var i = 0; i < N; i++) st.k[i] = Math.floor(rng() * (2 * KMAX + 1)) - KMAX;
-    /* initial placement: cap players each into randomly chosen groups; players without a seat start unaffiliated */
-    var groupOrder = shuffle(range(G), rng);
-    var who = shuffle(range(N), rng);
-    var nFull = Math.min(G, Math.floor(N / cap)), p = 0;
-    for (var gi = 0; gi < nFull; gi++) {
-      var g = groupOrder[gi];
-      for (var slot = 0; slot < cap; slot++) {
-        var a = who[p++]; st.group[a] = g; st.seat[a] = slot; st.seats[g * cap + slot] = a;
-      }
-    }
-    for (var u = 0; u < N; u++) st.kpa[u] = Math.floor(rng2() * (2 * KMAX + 1)) - KMAX;
-    return st;
+}
+class Random{
+  constructor(s){let a=new Mix(s);a.next();this.l=a.a;this.h=a.b;a.next();this.u=a.a;this.v=a.b}
+  next(){
+    let x=this.l,y=this.h,l=x+this.u,h=(y+this.v+(l>=4294967296?1:0))>>>0,u=x^this.u,v=y^this.v;
+    this.l=((x<<24|y>>>8)^u^u<<16)>>>0;this.h=((y<<24|x>>>8)^v^(v<<16|u>>>16))>>>0;
+    this.u=(v<<5|u>>>27)>>>0;this.v=(u<<5|v>>>27)>>>0;
+    return h/4294967296+(l>>>11)/9007199254740992;
   }
-
-  function seen(st, observer, actor) {
-    if (observer === actor) return st.s[actor];
-    var pair = observer * N + actor;
-    return st.observed[pair] ? st.rec[pair] : st.unknownByObserver[observer];
-  }
-  /* 1 migration: a seated player leaves with probability m */
-  function phaseMigration(st, m) {
-    var rng = st.rng, moved = 0;
-    st.newcomer.fill(0); st.excluded.fill(0); st.played.fill(0); st.moved.fill(0); st.gameHeld.fill(0); st.left.fill(0); st.review.fill(0);
-    for (var i = 0; i < N; i++) {
-      if (st.group[i] >= 0 && m > 0 && rng() < m) {
-        st.seats[st.group[i] * st.cap + st.seat[i]] = -1;
-        st.group[i] = -1; st.seat[i] = -1; st.moved[i] = 1; moved++;
-      }
-    }
-    return { moved: moved };
-  }
-
-  /* 2 placement: unaffiliated players are matched uniformly at random to vacant seats */
-  function phasePlacement(st) {
-    var rng = st.rng, vac = [], una = [];
-    for (var idx = 0; idx < st.seats.length; idx++) if (st.seats[idx] < 0) vac.push(idx);
-    for (var i = 0; i < N; i++) if (st.group[i] < 0) una.push(i);
-    shuffle(vac, rng); shuffle(una, rng);
-    var n = Math.min(vac.length, una.length);
-    for (var j = 0; j < n; j++) {
-      var a = una[j], v = vac[j];
-      st.seats[v] = a; st.group[a] = (v / st.cap) | 0; st.seat[a] = v % st.cap; st.newcomer[a] = 1;
-    }
-    return { seated: n, waiting: una.length - n, vacant: vac.length - n };
-  }
-
-  /* removes the players in fail from their seats; excluded = 1 for newcomers (turned away), 2 for sitting members (expelled) */
-  function exclude(st, fail) {
-    var rejected = 0, expelled = 0, CAP = st.cap;
-    for (var j = 0; j < fail.length; j++) {
-      var a = fail[j];
-      if (st.newcomer[a]) { st.excluded[a] = 1; rejected++; } else { st.excluded[a] = 2; expelled++; }
-      st.seats[st.group[a] * CAP + st.seat[a]] = -1; st.group[a] = -1; st.seat[a] = -1;
-    }
-    return { rejected: rejected, expelled: expelled };
-  }
-
-  /* 3 selection. inst = '00' | '10' | '01' | '11' (newcomers screened, sitting members screened); rule = 'highest' (default) | 'members' | 'record'.
-     Version 6: the image score of a candidate j is judged from the records of the judges other than j. A_j is the sum of
-     what the other judges know of j (seen); with public image scores A_j = (number of those judges) * s_j, and every
-     comparison below is the comparison of version 5 multiplied by that number.
-     highest: the judges are all c candidates of the group. A screened candidate fails if A_j / (c-1) is below the average k
-       of all candidates, the candidate included (A_j * c < sumk * (c-1)). When every candidate of a group fails, those with
-       the highest A_j stay (ties all stay) and the others are excluded, so no group with candidates is left without a member.
-       kept = number of groups where this applied.
-     record: a screened candidate fails if A_j / (c-1) is below the average k of the other candidates (A_j < sumk - k_j);
-       a lone candidate is not screened. Every candidate of a group may fail.
-     members: only sitting members judge. In a group with at least one sitting member, a screened newcomer fails if
-       A_j / inc is below the average k of the sitting members (A_j < sum of k over the sitting members, inc = their number);
-       sitting members are not screened before the game (see phaseExpulsion). In a group without a sitting member every
-       candidate joins unscreened.
-     choice (version 6, leaving by choice): in every group with at least two candidates, each candidate i, newcomer or sitting
-       member, gives up the seat when the image score of the table as i knows it is below the own participation threshold:
-       highest: (s_i + sum over the other candidates j of seen(i, j)) / c < kpa_i; record and members: (sum over the other
-       candidates) / (c-1) < kpa_i. The selection and the choice are both decided on the candidates before either applies;
-       a player who fails and also gives up the seat counts in both (declined: newcomers, exited: sitting members).
-     Same as nypersist_diag.c with selfincl=1 keep=2 (highest), selfincl=0 keep=0 post=0 judge=0 founding=0 (record),
-     selfincl=0 keep=0 post=2 judge=1 founding=1 (members); with records and choice as nypriv.c with holder=1 pcons=1
-     (highest: selfincl=1 keep=2, record: selfincl=0 keep=0).
-     Conditions of the expulsion review (added later on 2026-12-10; nypriv.c xprob, xtrig): rules highest and record only.
-       Each group decides at the start of the selection whether it reviews its sitting members in this round:
-       xtrig: only if its most recent game had a defector and it has not reviewed since that game (st.xflag);
-       xprob < 1: then with probability xprob, drawn from rng2 for every group whose xtrig condition passed (in the order of
-       nypriv.c: the flag first, then the draw); xprob = 1 draws nothing. Without the review a sitting member is not
-       screened. The review counts as held (reviews) when sitting members are screened (inst '01' or '11'), the group has
-       at least two candidates and at least one of them is a sitting member; then the flag is cleared. Newcomers are
-       screened as before, the rule that the highest A_j stay applies as before (when every candidate failed, which without
-       a review needs every candidate to be a newcomer), and leaving by choice does not depend on the review. */
-  function phaseSelection(st, inst, rule, choice, xprob, xtrig) {
-    var A = inst.charAt(0) === '1', E = inst.charAt(1) === '1', CAP = st.cap;
-    var members = rule === 'members', highest = !members && rule !== 'record';
-    var tested = 0, kept = 0, reviews = 0, fail = [], leave = [], cand = [];
-    if (xprob === undefined) xprob = 1;
-    for (var g = 0; g < st.G; g++) {
-      var c = 0, sumk = 0, inc = 0, sumki = 0, slot, i, j, u, a;
-      cand.length = 0;
-      for (slot = 0; slot < CAP; slot++) {
-        i = st.seats[g * CAP + slot];
-        if (i >= 0) { cand.push(i); sumk += st.k[i]; if (!st.newcomer[i]) { inc++; sumki += st.k[i]; } }
-      }
-      c = cand.length;
-      var rev = !members;                        /* "members" reviews after the game (phaseExpulsion) */
-      if (rev && xtrig && !st.xflag[g]) rev = false;
-      if (rev && xprob < 1 && !(st.rng2() < xprob)) rev = false;
-      if (rev) { st.review[g] = 1; if (E && c >= 2 && inc >= 1) { reviews++; if (xtrig) st.xflag[g] = 0; } }
-      if (choice && c >= 2) {                    /* leaving by choice: every candidate decides */
-        for (u = 0; u < c; u++) {
-          i = cand[u]; a = 0;
-          for (j = 0; j < c; j++) if (j !== u) a += seen(st, i, cand[j]);
-          if (highest ? st.s[i] + a < st.kpa[i] * c : a < st.kpa[i] * (c - 1)) leave.push(i);
+}
+function shuffle(a,n,rng){for(let i=n-1;i>0;i--){let j=rng.next()*(i+1)|0,v=a[i];a[i]=a[j];a[j]=v}}
+const ints=n=>new Int32Array(n), ids=n=>Array.from({length:n},(_,i)=>i);
+function pick(cum,n,u){let i=0,j=n-1;while(i<j){let k=i+j>>1;if(cum[k]>u)j=k;else i=k+1}return i}
+/* Bins are contiguous and their additive counts preserve denominators after merging. */
+class History{
+  constructor(start){this.start=start;this.width=1;this.bins=[]}
+  push(time,rows,pop){
+    let a=this.bins,b=a[a.length-1];
+    if(!b||b.end-b.start+1===this.width){
+      if(a.length>=320){
+        for(let i=0;i<160;i++){
+          let p=a[2*i],q=a[2*i+1];p.end=q.end;p.pop+=q.pop;
+          for(let r=0;r<4;r++)add(p.rows[r],q.rows[r]);a[i]=p;
         }
+        a.length=160;this.width*=2;
       }
-      if (members) {
-        if (inc === 0 || !A) continue;           /* no sitting member: all join; sitting members are screened after the game */
-        for (u = 0; u < c; u++) {
-          i = cand[u]; if (!st.newcomer[i]) continue;
-          tested++; a = 0;
-          for (j = 0; j < c; j++) if (!st.newcomer[cand[j]]) a += seen(st, cand[j], i);
-          if (a < sumki) fail.push(i);
-        }
-        continue;
-      }
-      if (c < 2) continue;                       /* no selection without other candidates */
-      var gf = [], ga = [], best = -Infinity;
-      for (u = 0; u < c; u++) {
-        i = cand[u];
-        if (!(st.newcomer[i] ? A : (E && rev))) continue;
-        tested++; a = 0;
-        for (j = 0; j < c; j++) if (j !== u) a += seen(st, cand[j], i);
-        if (highest) { if (a * c < sumk * (c - 1)) { gf.push(i); ga.push(a); if (a > best) best = a; } }
-        else if (a < sumk - st.k[i]) fail.push(i);
-      }
-      if (!highest) continue;
-      if (gf.length === c) {                     /* every candidate failed: the highest A_j stay */
-        kept++;
-        for (u = 0; u < gf.length; u++) if (ga[u] < best) fail.push(gf[u]);
-      } else for (u = 0; u < gf.length; u++) fail.push(gf[u]);
+      b={start:time,end:time,pop:0,rows:pool(K)};a.push(b)
     }
-    var o = exclude(st, fail), declined = 0, exited = 0;
-    for (var q = 0; q < leave.length; q++) {
-      var p = leave[q];
-      if (st.newcomer[p]) { st.left[p] = 1; declined++; } else { st.left[p] = 2; exited++; }
-      if (st.group[p] >= 0) { st.seats[st.group[p] * CAP + st.seat[p]] = -1; st.group[p] = -1; st.seat[p] = -1; }
-    }
-    return { tested: tested, rejected: o.rejected, expelled: o.expelled, kept: kept, declined: declined, exited: exited, reviews: reviews };
+    b.end=time;b.pop+=pop;for(let r=0;r<K;r++)add(b.rows[r],rows[r]);
   }
-
-  /* after the game and the score update, rule 'members' only, when sitting members are screened (inst '01' or '11'):
-     in a group with at least two sitting members, a sitting member j is expelled if A_j / (inc-1) is below the average k of
-     the other sitting members (A_j < sum of k over the other sitting members; A_j = sum of what the other sitting members
-     know of j, (inc-1) * s_j with public image scores). All are judged at once. The sitting members are those of the start
-     of the round who still hold their seat (newcomers of this round neither judge nor are judged; with leaving by choice, a
-     sitting member who gave up the seat before the game neither judges nor is judged). A group with one sitting member
-     does not screen it. Leaving by choice is not applied here. As post=2, judge=1 in nypersist_diag.c.
-     Conditions of the expulsion review (xprob, xtrig as in phaseSelection). No C program has this combination of the rule
-     "members" with xprob or xtrig, so it is not checked against C. xtrig: a group reviews only if its game of this round
-     had a defector; xprob < 1: then with probability xprob, drawn from rng2 for every group whose xtrig condition passed.
-     The review counts as held (reviewsAfter) in a group with at least two sitting members; the flag is then cleared. */
-  function phaseExpulsion(st, inst, rule, xprob, xtrig) {
-    var tested = 0, reviews = 0, fail = [], CAP = st.cap, mem = [];
-    if (xprob === undefined) xprob = 1;
-    if (rule === 'members' && inst.charAt(1) === '1') {
-      for (var g = 0; g < st.G; g++) {
-        var inc = 0, sumki = 0, slot, i, u, j, a, rev = true;
-        if (xtrig && !(st.gameHeld[g] && st.gameC[g] < st.gameN[g])) rev = false;
-        if (rev && xprob < 1 && !(st.rng2() < xprob)) rev = false;
-        mem.length = 0;
-        for (slot = 0; slot < CAP; slot++) { i = st.seats[g * CAP + slot]; if (i >= 0 && !st.newcomer[i]) { mem.push(i); inc++; sumki += st.k[i]; } }
-        if (rev) st.review[g] = 1;
-        if (inc < 2 || !rev) continue;
-        reviews++; if (xtrig) st.xflag[g] = 0;
-        for (u = 0; u < inc; u++) {
-          i = mem[u]; tested++; a = 0;
-          for (j = 0; j < inc; j++) if (j !== u) a += seen(st, mem[j], i);
-          if (a < sumki - st.k[i]) fail.push(i);
+}
+class World{
+  constructor(options={}){
+    const p=this.p=config(options),sd=BigInt(p.seed);
+    const rng=this.rng=new Random(sd+17n),rng2=this.rng2=new Random(sd*7919n+424242n);
+    this.er=new Mix(sd^0x27d4eb2f165667c5n);this.ar=new Mix(sd^0x649ad42922b3af37n);
+    this.gr=new Mix(sd^0x94d049bb927edc11n);this.mr=new Mix(sd^0xf4d1908c488fe813n);
+    this.tr=new Mix(sd^0x3d7c049e785c91f3n);this.t=0;this.dead=false;
+    for(let key of ['c','k','l','nc','nk','nl','place','fresh','lastChange','app','beforeC','choice','gone','allow','checked','action','req','jud','inGroup'])this[key]=ints(N);
+    for(let key of ['score','seen','heard','told'])this[key]=ints(N*N);
+    for(let key of ['rule','lastRule','nextRule','uid','lastId','alive','count','played','size','den'])this[key]=ints(MAX);
+    this.gap=ints(MAX*M);this.list=ints(MAX*M);this.read=ints(MAX*M*M);this.src=ints(MAX*M*M);this.lag=ints(MAX*M*M);
+    this.L=new Float64Array(N);this.reward=new Float64Array(N);this.cum=new Float64Array(N);this.gp=new Float64Array(MAX);
+    this.row=pool(MAX);this.last=pool(4);this.uidMax=START;
+    let order=ids(N);
+    for(let i=0;i<N;i++){
+      this.c[i]=p.initial==='seed'?1-(p.seed%2):p.initial==='c'?1:p.initial==='d'?0:+(i<N/2);
+      this.k[i]=(rng.next()*13|0)-6;this.l[i]=(rng2.next()*13|0)-6;
+    }
+    shuffle(order,N,rng);
+    for(let i=0;i<N;i++)this.place[order[i]]=i/M|0;
+    // The two-rule reference places the screening groups first.
+    let codes=p.mix[0]&&p.mix.filter(Boolean).length===2?[1,2,3,0]:[0,1,2,3];
+    let g=0;
+    for(let r of codes)for(let j=0;j<p.mix[r];j++,g++){this.rule[g]=r;this.uid[g]=g+1;this.alive[g]=1}
+    this.lastRule.set(this.rule);this.lastId.set(this.uid);this.beforeC.set(this.c);
+    this.floor=1;this.resetStats();this.numC=this.c.reduce((x,y)=>x+y);
+  }
+  resetStats(){
+    this.populationSum=0;this.start=this.t+1;this.tot=pool(4);this.byId=new Map();this.history=new History(this.start);
+    this.series=Array.from({length:MAX},()=>null);
+    for(let g=0;g<MAX;g++)if(this.alive[g])this.open(g);
+  }
+  open(g){
+    let r={id:this.uid[g],v:vec(),byRule:pool(4),from:this.t+1,to:this.t,rule:this.rule[g],closed:false};
+    this.series[g]=r;this.byId.set(r.id,r)
+  }
+  advance(n){for(let i=0;i<n&&!this.dead;i++)this.step()}
+  step(){
+    if(this.dead)return;
+    const {p,rng,place,fresh,count,gap,app,list,alive,c}=this,t=this.t+1;
+    if(p.reset!=='keep'&&this.t%p.h===(p.reset==='shift'?p.h/2:0))this.floor=t;
+    this.beforeC.set(c);this.lastId.set(this.uid);this.lastRule.set(this.rule);
+    this.reward.fill(0);this.inGroup.fill(-1);this.action.fill(-1);count.fill(0);
+    let na=0,ng=0;this.numC=0;
+    for(let i=0;i<N;i++){
+      this.numC+=c[i];if(place[i]>=0&&rng.next()<p.move)place[i]=-1;
+      fresh[i]=+(place[i]<0);
+      if(fresh[i])app[na++]=i;else count[place[i]]++;
+    }
+    for(let g=0;g<MAX;g++)if(alive[g])for(let i=count[g];i<M;i++)gap[ng++]=g;
+    shuffle(gap,ng,rng);count.fill(0);
+    for(let i=0;i<na&&i<ng;i++){
+      if(na>ng){let j=i+(rng.next()*(na-i)|0),tmp=app[i];app[i]=app[j];app[j]=tmp}
+      place[app[i]]=gap[i]
+    }
+    for(let i=0;i<N;i++)if(place[i]>=0){let g=place[i];list[g*M+count[g]++]=i;this.inGroup[i]=g}
+    for(let k=0;k<4;k++)this.last[k].fill(0);
+    for(let g=0;g<MAX;g++)if(alive[g])this.group(g,t);
+    this.t=t;
+    if(t%p.h===0){
+      if(p.mode==='copy')this.copy();
+      if(p.mode==='turn')this.turnover();
+      this.imitate();
+    }
+    for(let g=0;g<MAX;g++)if(this.lastId[g])add(this.last[this.lastRule[g]],this.row[g]);
+    // cAll is a population count. It is stored once, never allocated to a rule.
+    for(let k=0;k<4;k++)add(this.tot[k],this.last[k]);
+    this.populationSum+=this.numC;this.history.push(t,this.last,this.numC);
+  }
+  group(g,t){
+    const {p,list,place,fresh,c,k,l,seen,told,score,heard,lastChange,read,src,lag,req,jud,choice,allow,checked,action,er,ar,gr,floor}=this;
+    const v=this.row[g],a=g*M,base=g*M*M,m=this.count[g],r=this.rule[g];v.fill(0);v[I.exposure]=1;
+    let sk=0,n=0,q=0;
+    for(let i=0;i<m;i++){let x=list[a+i];sk+=k[x];req[x]=jud[x]=this.gone[x]=0;v[I.cCandidate]+=c[x]}
+    for(let i=0;i<m;i++){
+      let x=list[a+i];
+      for(let j=0;j<m;j++)if(i!==j){
+        let y=list[a+j],xy=x*N+y,direct=seen[xy]>=floor,h=!direct&&told[xy]>=floor;
+        let z=direct?score[xy]:h?heard[xy]:NONE,when=direct?seen[xy]:h?told[xy]:0;
+        let pos=base+i*M+j;read[pos]=z;src[pos]=direct?1:h?2:0;lag[pos]=when?t-when:-1;
+        req[x]+=when?z:p.up;jud[y]+=when?z:p.ug;
+        v[I.pairs]++;let coop=c[y];
+        v[(coop?I.cPos:I.dPos)+(!when?3:z>0?0:z===0?1:2)]++;
+        if(!when)continue;
+        const stale=when<=lastChange[y],wrong=coop?z<0:z>0,right=coop?z>0:z<0;
+        v[direct?I.direct:I.heard]++;v[I.ageTotal]+=t-when;v[I.old]+=stale;
+        v[coop?(direct?I.cDirect:I.cHeard):(direct?I.dDirect:I.dHeard)]++;
+        if(stale)v[coop?I.cAfterSwitch:I.dAfterSwitch]++;
+        if(wrong){
+          v[I.knownWrongAfterChange]+=stale;
+          v[coop?(stale?I.cFalseOld:I.cFalseOther):(stale?I.dFalseOld:I.dFalseOther)]++;
+          v[coop?(direct?I.cDirectNeg:I.cHeardNeg):(direct?I.dDirectPos:I.dHeardPos)]++;
+        }
+        if(z<0)this.gone[y]-=z;
+        if(z===-5)v[coop?I.cFloor:I.dFloor]++;
+        if(z!==0){v[direct?I.directKnown:I.heardKnown]++;v[direct?I.directRight:I.heardRight]+=right}
+      }
+    }
+    for(let i=0;i<m;i++){
+      let x=list[a+i],f=fresh[x],coop=c[x],check=m>=2&&(r&(f?1:2))!==0;
+      checked[x]=+check;choice[x]=+(req[x]>=(m-1)*l[x]);allow[x]=+(!check||jud[x]>=sk-k[x]);
+      v[I.checks]+=check;v[I.expelled]+=!f&&!allow[x];v[I.refused]+=f&&!allow[x];v[I.declines]+=!choice[x];
+      v[coop?I.cChecked:I.dChecked]+=check;v[coop?I.cWish:I.dWish]+=choice[x];
+      v[coop?I.cAllowed:I.dAllowed]+=allow[x];
+      if(choice[x]&&allow[x]){
+        let flip=(p.f>0||p.d>0)&&ar.next()<(coop?p.f:p.d);
+        action[x]=coop^flip;q+=action[x];n++;v[coop?I.cJoined:I.dJoined]++;
+        if(!coop&&check)v[I.dAdmitted]++;
+      }else{
+        place[x]=-1;
+        if(coop&&choice[x]&&!allow[x]){
+          v[I.cDenied]++;v[f?I.cDeniedEntry:I.cDeniedStay]++;
+          if(jud[x]+this.gone[x]>=sk-k[x])v[I.cWouldJoin]++;
         }
       }
     }
-    var o = exclude(st, fail);
-    return { testedAfter: tested, expelledAfter: o.expelled, reviewsAfter: reviews };
-  }
-
-  /* 4 public goods game: once in each group with at least two admitted members */
-  function phaseGame(st, b) {
-    var pc = 0, pd = 0, games = 0, CAP = st.cap;
-    for (var g = 0; g < st.G; g++) {
-      var n = 0, nc = 0, slot, i;
-      for (slot = 0; slot < CAP; slot++) { i = st.seats[g * CAP + slot]; if (i >= 0) { n++; nc += st.strat[i]; } }
-      st.gameN[g] = n; st.gameC[g] = nc;
-      if (n >= 2) {
-        st.gameHeld[g] = 1; games++; st.xflag[g] = nc < n ? 1 : 0;
-        var share = b * nc / n;
-        for (slot = 0; slot < CAP; slot++) { i = st.seats[g * CAP + slot]; if (i >= 0) { st.L[i] += share - st.strat[i]; st.played[i] = 1; } }
-        pc += nc; pd += n - nc;
+    v[I.seats]=n;v[I.empty]=+(n===0);v[I.single]=+(n===1);this.size[g]=n;
+    if(n>0)v[I.cWouldPlay]=v[I.cWouldJoin];
+    if(n>1){this.played[g]=1;v[I.players]=n;v[I.games]=1;v[I.gross]=(p.b-1)*q}
+    for(let i=0;i<m;i++){
+      let x=list[a+i],plays=n>=2&&place[x]===g,plus=0,minus=0,zero=0;
+      for(let j=0;j<m;j++)if(j!==i){
+        let z=read[base+j*M+i];
+        if(z!==NONE){if(z>0)plus++;else if(z<0)minus++;else zero++}
+        if(plays){
+          let idx=z===NONE?I.unkPlays:z>0?I.posPlays:z<0?I.negPlays:I.zeroPlays;
+          v[idx]++;v[idx+1]+=action[x];
+        }
+      }
+      let known=plus+minus+zero;
+      v[I.judgePairs]+=known*(known-1)/2;v[I.signDisagree]+=plus*minus+plus*zero+minus*zero;
+      if(!plays){action[x]=-1;continue}
+      v[I.cPlay]+=c[x];v[fresh[x]?I.cEntry:I.cStay]+=c[x];v[c[x]?I.cInvest:I.dInvest]+=action[x];
+      v[c[x]?(fresh[x]?I.cEntryInvest:I.cStayInvest):(fresh[x]?I.dEntryInvest:I.dStayInvest)]+=action[x];
+      this.reward[x]=p.b*q/n-action[x];this.L[x]+=this.reward[x];
+      const common=p.common&&p.eps>0&&er.next()<p.eps;
+      for(let j=0;j<m;j++)if(i!==j&&place[list[a+j]]===g){
+        let y=list[a+j],yx=y*N+x,flip=p.common?common:p.eps>0&&er.next()<p.eps;
+        let val=(seen[yx]>=floor?score[yx]:0)+((action[x]^flip)?1:-1);
+        score[yx]=Math.max(-5,Math.min(5,val));seen[yx]=t;v[I.obs]++;v[I.errors]+=flip;
+      }
+      if(p.g>0&&n<N&&(p.g===1||gr.next()<p.g)){
+        let rank=gr.next()*(n-1)|0,y,z;
+        for(let j=0;j<m;j++)if(j!==i&&place[list[a+j]]===g&&rank--===0){y=list[a+j];break}
+        do{z=gr.next()*N|0}while(place[z]===g);
+        heard[z*N+x]=score[y*N+x];told[z*N+x]=t;v[I.sent]++;
       }
     }
-    return { playC: pc, playD: pd, games: games };
+    v[I.cost]=p.check*v[I.checks]+p.expel*v[I.expelled]+p.msg*v[I.sent];
+    v[I.net]=v[I.gross]-v[I.cost];
+    if(p.individual&&m)for(let j=0;j<m;j++)this.L[list[a+j]]-=v[I.cost]/m;
+    if(p.mode==='copy'){this.gp[g]+=v[I.net];this.den[g]+=v[I.players]}
+    const s=this.series[g];s.to=t;s.rule=r;add(s.v,v);add(s.byRule[r],v);
   }
-
-  function phaseScore(st, eps) {
-    for (var actor = 0; actor < N; actor++) {
-      if (!st.played[actor]) continue;
-      var action = st.strat[actor] ? 1 : -1;
-      st.s[actor] = Math.max(-SMAX, Math.min(SMAX, st.s[actor] + action));
-      for (var observer = 0; observer < N; observer++) {
-        if (observer === actor || !st.played[observer] || st.group[observer] !== st.group[actor]) continue;
-        var pair = observer * N + actor;
-        var change = eps > 0 && st.errorRng() < eps ? -action : action;
-        st.observed[pair] = 1;
-        st.rec[pair] = Math.max(-SMAX, Math.min(SMAX, st.rec[pair] + change));
+  copy(){
+    const {mr,cum,p,rule,nextRule,gp,den}=this;let tot=0;
+    for(let g=0;g<START;g++){
+      const v=p.den==='cap'?gp[g]/(M*p.h):den[g]?gp[g]/den[g]:0;
+      tot+=Math.exp(p.bg*v);cum[g]=tot;gp[g]=0;den[g]=0;
+    }
+    for(let g=0;g<START;g++)nextRule[g]=rule[pick(cum,START,mr.next()*tot)];
+    for(let g=0;g<START;g++){
+      if(mr.next()<p.mg)nextRule[g]=mr.next()*4|0;
+      if(rule[g]!==nextRule[g])this.event(g,I.change);
+      rule[g]=nextRule[g]
+    }
+  }
+  event(g,i){this.row[g][i]++;this.series[g].v[i]++;this.series[g].byRule[this.rule[g]][i]++}
+  turnover(){
+    const {alive,played,size,place,uid,rule,tr}=this,delta=this.p.delta;
+    const parents=[],vacant=[];
+    for(let g=0;g<MAX;g++){
+      if(alive[g]){
+        if(!played[g]&&tr.next()<delta){
+          this.event(g,I.deaths);this.series[g].closed=true;alive[g]=uid[g]=0;
+          for(let i=0;i<N;i++)if(place[i]===g)place[i]=-1;
+        }else if(size[g]===M&&tr.next()<delta)parents.push(g)
       }
+      if(!alive[g])vacant.push(g)
+    }
+    shuffle(parents,parents.length,tr);shuffle(vacant,vacant.length,tr);
+    for(let i=0;i<Math.min(parents.length,vacant.length);i++){
+      let a=parents[i],b=vacant[i],people=[];
+      for(let j=0;j<N;j++)if(place[j]===a)people.push(j);
+      shuffle(people,people.length,tr);
+      for(let j=0;j<Math.floor(M/2);j++)place[people[j]]=b;
+      this.event(a,I.births);alive[b]=1;uid[b]=++this.uidMax;rule[b]=rule[a];this.open(b);
+    }
+    this.dead=!alive.some(Boolean);played.fill(0)
+  }
+  imitate(){
+    const {rng,rng2,p,cum,L,c,k,l,nc,nk,nl}=this;let tot=0;
+    for(let i=0;i<N;i++){tot+=Math.exp(p.beta*L[i]/p.h);cum[i]=tot;L[i]=0}
+    for(let i=0;i<N;i++){let j=pick(cum,N,rng.next()*tot);nc[i]=c[j];nk[i]=k[j];nl[i]=l[j]}
+    for(let i=0;i<N;i++){
+      if(rng.next()<p.mu){nc[i]=rng.next()*2|0;nk[i]=(rng.next()*13|0)-6;nl[i]=(rng2.next()*13|0)-6}
+      if(nc[i]!==c[i])this.lastChange[i]=this.t;
+      c[i]=nc[i];k[i]=nk[i];l[i]=nl[i];
     }
   }
-
-  function countC(st) { var c = 0; for (var i = 0; i < N; i++) c += st.strat[i]; return c; }
-  function meanK(st) { var t = 0; for (var i = 0; i < N; i++) t += st.k[i]; return t / N; }
-  function countUnaffiliated(st) { var c = 0; for (var i = 0; i < N; i++) if (st.group[i] < 0) c++; return c; }
-
-  /* end of generation: imitate a model drawn with weight exp(BETA*L/H), then mutate with probability mu.
-     Version 6: the participation threshold is copied from the same model and redrawn (from rng2) on the same mutation;
-     the records are reset to 0 together with the image scores. */
-  function updateGeneration(st, mu) {
-    var rng = st.rng, cum = new Float64Array(N), tot = 0, i;
-    for (i = 0; i < N; i++) { tot += Math.exp(BETA * st.L[i] / H); cum[i] = tot; }
-    var ns = new Uint8Array(N), nk = new Int8Array(N), np = new Int8Array(N);
-    for (i = 0; i < N; i++) {
-      var u = rng() * tot, lo = 0, hi = N - 1;
-      while (lo < hi) { var mid = (lo + hi) >> 1; if (cum[mid] > u) hi = mid; else lo = mid + 1; }
-      ns[i] = st.strat[lo]; nk[i] = st.k[lo]; np[i] = st.kpa[lo];
-    }
-    for (i = 0; i < N; i++) {
-      if (rng() < mu) { ns[i] = rng() < 0.5 ? 1 : 0; nk[i] = Math.floor(rng() * (2 * KMAX + 1)) - KMAX; np[i] = Math.floor(st.rng2() * (2 * KMAX + 1)) - KMAX; }
-      st.strat[i] = ns[i]; st.k[i] = nk[i]; st.kpa[i] = np[i]; st.s[i] = 0; st.L[i] = 0;
-    }
-    st.rec.fill(0); st.observed.fill(0); st.xflag.fill(0);
+  snapshot(rows=this.tot){
+    let v=sum(rows);v[I.cAll]=rows===this.last?this.numC:this.populationSum;
+    return v
   }
-
-  /* closes the round. rs collects the return values of the phases; returns a record when a generation ends */
-  function endRound(st, mu, rs) {
-    rs.unaffiliated = countUnaffiliated(st);
-    rs.nC = countC(st); rs.meanK = meanK(st);
-    rs.generation = st.generation; rs.round = st.round + 1;
-    var acc = st.acc;
-    acc.partC += rs.playC; acc.partD += rs.playD; acc.rejected += rs.rejected; acc.expelled += rs.expelled + (rs.expelledAfter || 0); acc.rounds++;
-    st.round++;
-    var record = null;
-    if (st.round >= H) {
-      record = { generation: st.generation, cFreq: rs.nC / N, partC: acc.partC / (N * acc.rounds), partD: acc.partD / (N * acc.rounds),
-                 excluded: (acc.rejected + acc.expelled) / acc.rounds, meanK: rs.meanK };
-      updateGeneration(st, mu);
-      st.acc = { partC: 0, partD: 0, rejected: 0, expelled: 0, rounds: 0 };
-      st.generation++; st.round = 0;
-    }
-    return { generationEnded: record !== null, record: record };
-  }
-
-  /* Advance the same phases used by the interactive controls. */
-  function runRound(st, p) {
-    var rs = {}, o, key, rule = p.rule || 'record';
-    var parts = [phaseMigration(st, p.m), phasePlacement(st), phaseSelection(st, p.inst, rule, !!p.choice, p.xprob, !!p.xtrig), phaseGame(st, p.b)];
-    for (var q = 0; q < parts.length; q++) { o = parts[q]; for (key in o) rs[key] = o[key]; }
-    phaseScore(st, p.eps || 0);
-    if (rule === 'members') { o = phaseExpulsion(st, p.inst, rule, p.xprob, !!p.xtrig); for (key in o) rs[key] = o[key]; }
-    var e = endRound(st, p.mu, rs);
-    rs.generationEnded = e.generationEnded; rs.record = e.record;
-    return rs;
-  }
-
-  return { N: N, CAP: CAP, H: H, create: create, seen: seen, phaseMigration: phaseMigration, phasePlacement: phasePlacement,
-           phaseSelection: phaseSelection, phaseGame: phaseGame, phaseScore: phaseScore, phaseExpulsion: phaseExpulsion, endRound: endRound,
-           runRound: runRound, countC: countC, meanK: meanK, countUnaffiliated: countUnaffiliated };
+}
+return {N,K,M,MAX,START,NONE,World,defaults,names,I,sum,config,pool,vec,add,ids,Random,Mix};
 })();
-if (typeof module !== 'undefined' && module.exports) module.exports = Model;
+if(typeof module!=='undefined'&&module.exports)module.exports=Simulation;
+
 </script>
-
-<script id="ui">
-(function () {
-  'use strict';
-  var $ = function (id) { return document.getElementById(id); };
-  var world = $('world'), ctx = world.getContext('2d');
-  var chart = $('chart'), cctx = chart.getContext('2d');
-  var stageEl = $('stage');
-  var N = Model.N, CAP = Model.CAP, ROUNDS = Model.H, TAU = Math.PI * 2;     /* CAP: players per table of the current run, set in init */
-  var cs = getComputedStyle(document.documentElement);
-  function tok(n) { return cs.getPropertyValue(n).trim(); }
-  var COL = { ink: tok('--ink'), stageInk: tok('--stage-ink'), stage: tok('--stage'), stage2: tok('--stage-2'), coop: tok('--coop'), defect: tok('--defect'), away: tok('--away'), expel: tok('--expel'),
-              focus: tok('--focus'), coopInk: tok('--coop-ink'), defectInk: tok('--defect-ink'), muted: tok('--muted'), rule: tok('--rule') };
-  var FONT = tok('--font') || 'system-ui, sans-serif';
-  function rgb(hex) { var n = parseInt(hex.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
-  var RC = rgb(COL.coop), RD = rgb(COL.defect), RA = rgb(COL.away), RE = rgb(COL.expel), RL = rgb(COL.stageInk || '#e2eef0');
-  function rgba(c, a) { return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a + ')'; }
-  function mix(t, a) {           /* 0 = all defectors, 1 = all cooperators */
-    return 'rgba(' + Math.round(RD[0] + (RC[0] - RD[0]) * t) + ',' + Math.round(RD[1] + (RC[1] - RD[1]) * t) + ',' + Math.round(RD[2] + (RC[2] - RD[2]) * t) + ',' + a + ')';
-  }
-  var PALE = [214, 228, 232];
-  var reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  var DUR = { slow: 900, normal: 420, fast: 140 };            /* time per phase in ms */
-  var INST_NOTE = { '00': 'Nobody is screened.', '10': 'Newcomers are screened when they take a seat.',
-                    '01': 'Sitting members are screened every round.', '11': 'Newcomers and sitting members are both screened.' };
-  var INST_SHORT = { '00': 'No screening', '10': 'Entry', '01': 'Expel', '11': 'Both' };
-  var RULE_SHORT = { highest: 'Highest stays', members: 'Members decide', record: 'All judge' };
-  var RULE_NOTE = {
-    highest: 'Each candidate is judged by the average of the others’ records. The threshold is the average required by all candidates. If everyone falls below it, those with the highest average assessment stay.',
-    members: 'Each continuing member rates each entrant using the actions they have observed or their initial assessment of an unfamiliar player. After the game, continuing members judge one another. With no continuing members, everyone joins.',
-    record: 'For each candidate under review, the other candidates average their own assessments. The candidate passes if that average meets their average threshold.' };
-  var CHOICE_NOTE = 'Each player decides whether to participate by averaging their assessments of the candidates included in the selected rule.';
-  var CHOICE_SHORT = { true: 'Leaving on', false: 'Leaving off' };
-  var XREV_SHORT = { every: 'Review every round', defect: 'Review after defection' };
-  var LEARN = 6;                                              /* phases 0-4 every round, 5 expulsion after the game (rule "members" only), 6 learning */
-
-  var st = null, P = null, PR = null, lay = null, anim = null, animT = 0;
-  var px = new Float32Array(N), py = new Float32Array(N), pr = new Float32Array(N);
-  var fx = new Float32Array(N), fy = new Float32Array(N), fr = new Float32Array(N);
-  var tx = new Float32Array(N), ty = new Float32Array(N), tr = new Float32Array(N);
-  var flow = new Uint8Array(N);                               /* 1 left by migration, 2 took a seat, 3 turned away, 4 expelled, 5 gave up the seat by choice */
-  var prevStrat = new Uint8Array(N), blend = 1;
-  var accShare = new Float32Array(80), accOcc = new Float32Array(80), tableOcc = new Float32Array(80);    /* one entry per table, up to 70 tables */
-  var tableGlow = new Float32Array(80), tableMix = new Float32Array(80);
-  var pool = [], snaps = [], snapStride = 1, events = [];
-  var poolAvg = 0, poolShown = '0', lastText = 0, lastTape = 0;
-  var phaseIdx = 0, roundInfo = null, lastRound = null;
-  var running = false, steps = 0, speed = 'normal', lapseOn = false;
-  var dirty = true, chartDirty = true, lastWidth = 0, lastH = 0, lastDesk = false;
-  var series = null;
-  /* version 8: tables without a seat holder and players without a seat, counted at the end of every round from st.seats and
-     st.group (after the last phase of the round, before Model.endRound, which does not move anyone). allEmpty[g] / allOut[i]
-     stay 1 while table g has had no seat holder / player i has had no seat at the end of every round of the generation so
-     far. The model is not changed: these counts live in the ui only. */
-  var mon = null;
-  function monitorReset() {
-    mon = { allEmpty: new Uint8Array(st.G).fill(1), allOut: new Uint8Array(N).fill(1), emptyCells: 0, cells: 0,
-            empty: null, emptyGen: null, outGen: null, record: null };
-  }
-  function monitorRound() {                                 /* once per round, at its end */
-    var g, k, n, e = 0, i;
-    for (g = 0; g < st.G; g++) {
-      for (n = 0, k = 0; k < CAP; k++) if (st.seats[g * CAP + k] >= 0) n++;
-      if (n === 0) e++; else mon.allEmpty[g] = 0;
+<script>
+'use strict';
+(()=>{
+const {World,I,M,N,MAX,defaults,ids,sum,add,vec,names,config}=Simulation;
+const $=id=>document.getElementById(id),fmt=(x,n=2)=>x==null||!Number.isFinite(x)?'—':(Math.abs(x)<.5*10**-n?0:x).toLocaleString('ja-JP',{minimumFractionDigits:n,maximumFractionDigits:n}),
+ int=x=>fmt(x,0),pct=(x,n,d=1)=>n?fmt(100*x/n,d)+'%':'—',ratio=(x,n)=>n?x/n:null,
+ signed=(x,n=2)=>x==null?'—':(x>=.5*10**-n?'+':'')+fmt(x,n),
+ cls=x=>x==null?'dim':x>.0000001?'plus':x<-.0000001?'minus':'',delta=x=>'<b class="'+cls(x)+'">'+signed(x)+'</b>',
+ codes=['選別なし','加入時のみ','在籍中のみ','両方'],colors=['#087d72','#3568c6','#cb622d','#8d52ad'],bright=['#68e7ce','#86b8ff','#ffac72','#dfabff'],
+ modes={fixed:'規則固定',copy:'規則の模倣',turn:'設立・消滅'},mem={keep:'評判を保持',clear:'模倣時に消去',shift:'半期ずらして消去'},
+ tag=(i,title=codes[i])=>'<span class="tag"><i class="swatch" style="background:'+colors[i]+'"></i>'+title+'</span>',
+ opt=(i,x)=>'<option value="'+i+'">'+x+'</option>',opts=x=>x.map((v,i)=>opt(i,v)).join(''),
+ set=(id,html)=>{if($(id).innerHTML!==html)$(id).innerHTML=html},
+ table=(cols,rows)=>'<table><thead><tr>'+cols.map(s=>'<th scope="col">'+s+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr'+(row.base?' class="base"':'')+'><th scope="row">'+row[0]+'</th>'+row.slice(1).map(s=>'<td>'+s+'</td>').join('')+'</tr>').join('')+'</tbody></table>',
+ tab=(cols,rows)=>'<div class="scroll">'+table(cols,rows)+'</div>',note=s=>'<p class="note">'+s+'</p>',
+ short=x=>x>=10000?+(x/10000).toFixed(2)+'万':int(x),idx=i=>String(i).padStart(2,'0'),
+ per=(v,key)=>ratio(v[I[key]]*100,v[I.exposure]),
+ net=v=>per(v,'net'),diff=(v,b,k='net')=>v[I.exposure]&&b[I.exposure]?per(v,k)-per(b,k):null,
+ addC=v=>v[I.cDirect]+v[I.cHeard],addD=v=>v[I.dDirect]+v[I.dHeard],
+ allV=()=>w.snapshot(w.tot),since=()=>w.t-w.start+1,range=()=>since()?int(w.start)+' – '+int(w.t)+' 回':'次のラウンドから',
+ icon='<svg viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" stroke="none" d="M5 3L17 10L5 17Z"/></svg>',
+ ref=()=>+$('ref').value;
+const fee={check:.01,expel:.01,msg:.001},low={...fee,h:40,eps:.01,f:.01};
+const presets=[
+ ['基本動態・費用なし',{}],['4規則・費用あり（10回）',fee],['4規則・費用あり（40回）',{...fee,h:40}],
+ ['4規則・低エラー',low],['在籍中のみと選別なし',{...low,mix:[10,0,10,0]}],['規則の模倣',{...low,mode:'copy'}],
+ ['集団の設立・消滅',{...low,mode:'turn'}],['評判の一斉消去',{...fee,h:40,reset:'clear'}],
+ ['ゴシップあり',{...low,g:.5}],['誤投資の検査',{...fee,h:40,eps:.10,f:.05,d:.05}]
+];
+const metrics={
+ profit:['規則ごとの純利得','基準との差','規則ごとの粗利得','規則ごとの費用'],
+ coop:['個体数と投資人数','新規・在籍の協力者','協力者の参加過程'],
+ info:['評判の保有と誤り','情報源の内訳','評判別の投資率','協力者の不許可'],
+ groups:['規則別の集団数','存在・成立・空の集団']
+};
+let w,chart='profit',view=0,active=false,goal=0,cut=0,track=0,stamp=0,carry=0,lastDraw=0,hover=-1,plate='',blueprint='',notice='',preset=0;
+$('preset').innerHTML=opts(presets.map(x=>x[0]))+'<option value="-1" disabled>カスタム条件</option>';
+$('ref').innerHTML=opts(codes);$('filter').innerHTML=opt(-1,'全規則')+opts(codes);
+function displayNotice(){
+ $('notice').textContent=w.dead?'全ての集団が消滅したため停止。盤面は最後の判定時点。'+(!since()?'指定した測定期間に届いていない。':''):notice;
+}
+function choose(x){chart=x;hover=-1;view=0;$('view').innerHTML=opts(metrics[chart]);for(let b of $('tabs').children)b.setAttribute('aria-pressed',String(b.dataset.chart===chart));plot()}
+function reset(params,init=0,label=''){
+ halt();w=new World(params);w.advance(init);plate=blueprint='';hover=-1;
+ $('preset').value=preset;$('ref').value=params.mix?.[0]===0?params.mix.findIndex(x=>x>0):0;$('filter').value=-1;
+ const p=w.p;
+ $('setup').textContent='100人・定員5人　'+modes[p.mode]+'　'+mem[p.reset]+'　'+p.h+'回ごとに模倣　シード '+p.seed+'　'+(p.initial==='half'?'初期協力者50人':'初期協力者'+(p.initial==='c'||(p.initial==='seed'&&p.seed%2===0)?100:0)+'人');
+ notice=label;displayNotice();draw();
+}
+function buttons(){
+ $('play').innerHTML=active?'Ⅱ　停止':icon+'再生';$('play').setAttribute('aria-pressed',String(active));$('play').disabled=!!w?.dead;
+ for(let id of ['step','next','fast','zero','rewind'])$(id).disabled=active||!!(w?.dead&&id!=='rewind')||id==='rewind'&&w?.start===1;
+ $('speed').disabled=!!goal;$('progress').hidden=!goal;
+}
+function halt(){active=false;goal=cut=0;cancelAnimationFrame(track);buttons()}
+function run(n=0,warm=0){
+ if(active){halt();draw();return}if(w.dead)return;
+ notice='';displayNotice();goal=n?w.t+n:0;cut=warm;active=true;stamp=performance.now();carry=0;lastDraw=0;hover=-1;buttons();track=requestAnimationFrame(loop);
+}
+function loop(now){
+ if(!active)return;
+ const fast=goal||$('speed').value==='max',t0=performance.now();
+ if(fast){
+   do{
+     const left=goal?goal-w.t:256;
+     w.advance(Math.min(left,128,cut?cut-w.t:Infinity));
+     if(cut&&w.t===cut){w.resetStats();cut=0;hover=-1}
+   }while(!w.dead&&w.t!==goal&&performance.now()-t0<11)
+ }else{
+   carry+=Math.min(250,Math.max(0,now-stamp))*Number($('speed').value)/1000;
+   let n=Math.floor(carry);carry-=n;w.advance(n)
+ }
+ stamp=now;
+ if(w.dead||goal&&w.t>=goal){if(w.dead&&cut){w.resetStats();hover=-1}halt();draw();return}
+ if(now-lastDraw>=(fast?150:75)){draw();lastDraw=now}
+ track=requestAnimationFrame(loop)
+}
+function step(n){halt();notice='';w.advance(n);draw()}
+$('play').onclick=()=>run();$('stop').onclick=()=>{halt();draw()};$('step').onclick=()=>step(1);$('next').onclick=()=>step(100);$('fast').onclick=()=>run(10000);
+$('restart').onclick=()=>reset(w.p);$('preset').onchange=()=>{preset=+$('preset').value;let o=presets[preset][1];reset(o);choose(o.mode?'groups':preset===8?'info':preset===9?'coop':'profit')};
+$('zero').onclick=()=>{w.resetStats();hover=-1;notice='';draw()};
+$('rewind').onclick=()=>{let t=w.t;reset(w.p);if(t)run(t)};
+$('tabs').onclick=e=>{if(e.target.dataset.chart)choose(e.target.dataset.chart)};
+$('view').onchange=()=>{view=+$('view').value;hover=-1;plot()};
+$('ref').onchange=()=>{compare();plot()};$('filter').onchange=()=>reputation();
+function draw(){
+ if(!w)return;
+ buttons();displayNotice();if(goal){
+   let a=$('progress');a.querySelector('span').textContent=(cut?'集計開始前　':'実行中　')+int(w.t)+' / '+int(goal)+' 回';
+   a.querySelector('progress').max=goal;a.querySelector('progress').value=w.t;
+ }
+ $('window').textContent=(cut?'準備中・暫定値　':'')+range()+(since()?'（'+int(since())+'回）':'');
+ board();plot();compare();reputation();population();
+}
+function board(){
+ const v=w.snapshot(w.last),has=w.t>0,G=has?v[I.exposure]:20;
+ $('round').textContent=has?'第 '+int(w.t)+' 回':'初期配置';
+ $('gen').textContent='第 '+int(Math.max(1,Math.ceil(w.t/w.p.h)))+' 世代　'+(has?(w.t-1)%w.p.h+1:0)+' / '+w.p.h+' 回';
+ const stat=(t,x,y='')=>'<div><span>'+t+'</span><strong>'+(x==null?'—':int(x))+'<small>'+y+'</small></strong></div>';
+ set('stats',stat('協力者',w.numC,'/ 100人')+stat('参加した協力者',has?v[I.cPlay]:null,'人')+stat('実際の投資',has?v[I.cInvest]+v[I.dInvest]:null,'人')+stat('成立した集団',has?v[I.games]:null,'/ '+G));
+ let buttons='',mark='';
+ for(let g=0;g<MAX;g++)if(w.lastId[g]){
+    const id=w.lastId[g],r=w.lastRule[g],a=w.row[g];let people='';
+    let list=has?null:ids(N).filter(i=>w.place[i]===g);
+    for(let i=0;i<M;i++){
+      let x=has?w.list[g*M+i]:list[i];
+      if(has&&i>=w.count[g]){people+='<i class="dot empty"></i>';continue}
+      people+='<i class="dot '+(w.beforeC[x]?'c':'d')+(has?w.action[x]===1?' act':w.action[x]===0?'':' off':'')+'"></i>';
     }
-    for (i = 0; i < N; i++) if (st.group[i] >= 0) mon.allOut[i] = 0;
-    mon.empty = e; mon.emptyCells += e; mon.cells += st.G;
-  }
-  function monitorGeneration(rec) {                         /* at the end of a generation: the ui record of that generation */
-    var g, i, eg = 0, og = 0;
-    for (g = 0; g < st.G; g++) eg += mon.allEmpty[g];
-    for (i = 0; i < N; i++) og += mon.allOut[i];
-    var r = { generation: rec.generation, cFreq: rec.cFreq, partC: rec.partC, partD: rec.partD, excluded: rec.excluded, meanK: rec.meanK,
-              emptyShare: mon.cells ? mon.emptyCells / mon.cells : 0, emptyAllGen: eg, outAllGen: og };
-    mon.emptyGen = eg; mon.outGen = og; mon.record = r;
-    mon.allEmpty.fill(1); mon.allOut.fill(1); mon.emptyCells = 0; mon.cells = 0;
-    return r;
-  }
-
-  /* ----- layout ----- */
-  function isDesk() { return !!(window.matchMedia && window.matchMedia('(min-width: 960px)').matches); }
-  function boxWidth() {                                      /* the width inside the padding of the board */
-    var c = getComputedStyle(stageEl);
-    return Math.floor((stageEl.clientWidth || 0) - (parseFloat(c.paddingLeft) || 0) - (parseFloat(c.paddingRight) || 0));
-  }
-  /* layout:begin. Pure functions of the board geometry; test_model.js evaluates this block to check it for overlaps. */
-  function seatReach(r) {                                    /* how far a player reaches from its centre, the ring of a newcomer included */
-    var ring = Math.min(2.8, Math.max(1.2, 0.4 * r)), lw = Math.min(1.4, Math.max(0.8, 0.2 * r));
-    return { ring: ring, lw: lw, e: r + ring + lw / 2 };
-  }
-  function ringMin(r, cap) {                                 /* the smallest radius of the circle of seats at which neighbouring players stay apart */
-    var e = seatReach(r).e;
-    return Math.max((e + 0.75) / (cap >= 3 ? Math.sin(Math.PI / cap) : 1), e + 3);
-  }
-  function fitR(s, cap) {                                    /* the largest player radius for which a table fits a square of side s */
-    var lo = 0, hi = 40, j, mid;
-    for (j = 0; j < 40; j++) { mid = (lo + hi) / 2; if (ringMin(mid, cap) + seatReach(mid).e <= s / 2 - 1.5) lo = mid; else hi = mid; }
-    return lo;
-  }
-  /* W: width of the board, desk: two-column layout, G: tables, cap: players per table, availH: height the board may take on the desktop (0 = no limit) */
-  function boardGeometry(W, desk, G, cap, availH) {
-    var narrow = W < 560, pad = narrow ? 8 : 16, cols, rows, cell, r, R, rowH, pr, ring, lw, Ri, oR, c, v3 = false;
-    if (cap === 5) {                                         /* five players a table: the arrangement of version 3, unchanged */
-      cols = desk ? (G === 28 ? 7 : (G === 16 ? 4 : 5)) : (G === 16 ? 4 : (G === 20 ? 5 : (W >= 420 ? 6 : 4)));   /* layout A: five tables a row for 20 tables */
-      rows = Math.ceil(G / cols);
-      cell = (W - pad * 2) / cols;
-      r = Math.max(6, Math.min(desk ? 16 : 13, cell * 0.105));
-      R = Math.min(cell * 0.5 - r - 5, desk ? 56 : 40);
-      rowH = 2 * (R + r) + (narrow ? 12 : 18);
-      pr = r; ring = 2.8; lw = 1.4; Ri = Math.max(5, R - r - 3); oR = R;
-      v3 = 2 * R * Math.sin(Math.PI / 5) >= 2 * (r + ring + lw / 2);   /* kept only where neighbouring players stay apart */
-    }
-    if (!v3) {                                               /* other sizes: the number of columns that gives the largest players */
-      pr = desk ? 8 : 6;
-      var poolH0 = 26 + 2 * (2 * pr + 5) + 6;
-      var Hb = availH > 0 ? Math.max(120, availH - (2 * pad + 4 + poolH0)) : Math.max(260, 1.15 * (W - pad * 2));
-      var rmax = desk ? 16 : 13, best = null;
-      for (c = 1; c <= G; c++) {
-        var rw = Math.ceil(G / c), cw = (W - pad * 2) / c, s = Math.min(cw, Hb / rw), rc = Math.min(rmax, 0.85 * fitR(s, cap));
-        if (!best || rc > best.r * 1.02 || (rc >= best.r * 0.98 && rw * s < best.h)) best = { c: c, rows: rw, cw: cw, s: s, r: rc, h: rw * s };
-      }
-      cols = best.c; rows = best.rows; cell = best.cw; r = best.r;
-      var sr = seatReach(r), Rlo = ringMin(r, cap);
-      ring = sr.ring; lw = sr.lw;
-      R = Math.max(Rlo, Math.min(best.s / 2 - sr.e - 3.5, Math.max(Rlo * 1.3, desk ? 56 : 40)));
-      rowH = Math.min(best.s, 2 * (R + sr.e) + (narrow ? 6 : 10));
-      Ri = Math.max(2, R - sr.e - 1); oR = R + 0.6 * sr.e;
-    }
-    var tables = [], g, k;
-    for (g = 0; g < G; g++) {
-      var cx = pad + ((g % cols) + 0.5) * cell, cy = pad + (((g / cols) | 0) + 0.5) * rowH, seats = [];
-      for (k = 0; k < cap; k++) { var a = -Math.PI / 2 + k * 2 * Math.PI / cap; seats.push({ x: cx + R * Math.cos(a), y: cy + R * Math.sin(a) }); }
-      tables.push({ x: cx, y: cy, seats: seats });
-    }
-    var slot = 2 * pr + 5, poolW = W - pad * 2, poolRows = 2;
-    var perRow = Math.max(1, Math.floor((poolW - 12) / slot));
-    var poolY = pad + rows * rowH + 4, poolH = 26 + poolRows * slot + 6, HH = Math.ceil(poolY + poolH + pad);
-    return { W: W, HH: HH, tables: tables, cols: cols, rows: rows, r: r, R: R, Ri: Ri, oR: oR, ring: ring, lw: lw, pr: pr,
-             slot: slot, perRow: perRow, poolRows: poolRows, pool: { x: pad, y: poolY, w: poolW, h: poolH } };
-  }
-  /* layout:end */
-  function geometry(W, desk, availH) {
-    var lo = boardGeometry(W, desk, st.G, CAP, availH);
-    lo.dpr = Math.min(window.devicePixelRatio || 1, 2.5);
-    return lo;
-  }
-  function computeLayout() {
-    var box = Math.max(260, boxWidth() || 320), desk = isDesk(), W = box, avail = 0;
-    if (desk) {                                              /* desktop: as large as the column allows while the board fits the window height */
-      var chrome = (stageEl.offsetHeight || 0) - (world.offsetHeight || 0) + 32;
-      avail = Math.max(360, (window.innerHeight || 800) - chrome);
-    }
-    lay = geometry(W, desk, avail);
-    if (desk) while (lay.HH > avail && W > 360) { W -= 8; lay = geometry(W, desk, avail); }
-    world.width = Math.round(W * lay.dpr); world.height = Math.round(lay.HH * lay.dpr); world.style.height = lay.HH + 'px';
-    world.style.width = W < box ? W + 'px' : '';
-    lastWidth = box; lastH = window.innerHeight || 0; lastDesk = desk;
-  }
-  function poolPos(idx, count) {
-    var p = lay.pool, slot = lay.slot, perRow = lay.perRow, rr = lay.pr;
-    if (count > perRow * lay.poolRows) { perRow = Math.ceil(count / lay.poolRows); slot = (p.w - 12) / perRow; rr = Math.max(2.2, Math.min(lay.pr, slot / 2 - 1.2)); }
-    return { x: p.x + 6 + ((idx % perRow) + 0.5) * slot, y: p.y + 26 + (((idx / perRow) | 0) + 0.5) * lay.slot, r: rr };
-  }
-  function syncPool() {
-    var i, keep = [], inPool = new Uint8Array(N);
-    for (i = 0; i < pool.length; i++) if (st.group[pool[i]] < 0) { keep.push(pool[i]); inPool[pool[i]] = 1; }
-    for (i = 0; i < N; i++) if (st.group[i] < 0 && !inPool[i]) keep.push(i);
-    pool = keep;
-  }
-  function setTargets() {
-    var i, cnt = pool.length;
-    for (i = 0; i < N; i++) if (st.group[i] >= 0) { var s = lay.tables[st.group[i]].seats[st.seat[i]]; tx[i] = s.x; ty[i] = s.y; tr[i] = lay.r; }
-    for (i = 0; i < cnt; i++) { var p = poolPos(i, cnt), a = pool[i]; tx[a] = p.x; ty[a] = p.y; tr[a] = p.r; }
-  }
-  function snap() { px.set(tx); py.set(ty); pr.set(tr); }
-
-  /* ----- model steps ----- */
-  function params() { return { inst: P.inst, m: P.m, b: P.b, mu: P.mu, eps: P.eps, rule: P.rule, choice: P.choice, xrev: P.xrev, xprob: P.xprob }; }
-  function lastPhase() { return PR && PR.rule === 'members' ? 5 : 4; }   /* the last model phase of the current round */
-  function showRail() { $('ph5').hidden = !(PR && PR.rule === 'members'); }
-  function runPhase(idx) {
-    var o = null, key;
-    if (idx === 0) { var np = params(); if (PR) noteChange(PR, np); PR = np; roundInfo = {}; showRail(); o = Model.phaseMigration(st, PR.m); }
-    else if (idx === 1) o = Model.phasePlacement(st);
-    else if (idx === 2) o = Model.phaseSelection(st, PR.inst, PR.rule, PR.choice, PR.xprob, PR.xrev === 'defect');
-    else if (idx === 3) o = Model.phaseGame(st, PR.b);
-    else if (idx === 4) Model.phaseScore(st, PR.eps);
-    else o = Model.phaseExpulsion(st, PR.inst, PR.rule, PR.xprob, PR.xrev === 'defect');
-    if (o) for (key in o) roundInfo[key] = o[key];
-  }
-  function execPhase(idx) {
-    var i, g;
-    runPhase(idx); flow.fill(0);
-    if (idx === 0) { for (i = 0; i < N; i++) if (st.moved[i]) flow[i] = 1; }
-    else if (idx === 1) { for (i = 0; i < N; i++) if (st.newcomer[i]) flow[i] = 2; }
-    else if (idx === 2) { for (i = 0; i < N; i++) if (st.excluded[i]) flow[i] = st.excluded[i] === 1 ? 3 : 4; else if (st.left[i]) flow[i] = 5; }
-    else if (idx === 3) { for (g = 0; g < st.G; g++) if (st.gameHeld[g]) tableGlow[g] = 1; }
-    else if (idx === 5) { for (i = 0; i < N; i++) if (st.excluded[i] === 2) flow[i] = 4; }
-  }
-  function noteChange(a, b) {                               /* a flag on the record when a rule or parameter changes */
-    if (st.generation === 1 && st.round === 0) {             /* nothing played yet: the first flag shows the settings the run starts with */
-      events[0].label = firstLabel(b); chartDirty = true; return;
-    }
-    var parts = [];
-    if (a.inst !== b.inst) parts.push(INST_SHORT[b.inst]);
-    if (a.rule !== b.rule) parts.push(RULE_SHORT[b.rule]);
-    if (a.choice !== b.choice) parts.push(CHOICE_SHORT[b.choice]);
-    if (a.xrev !== b.xrev) parts.push(XREV_SHORT[b.xrev]);
-    if (a.xprob !== b.xprob) parts.push('Review chance ' + b.xprob.toFixed(2));
-    if (a.m !== b.m) parts.push('q ' + b.m.toFixed(2));
-    if (a.b !== b.b) parts.push('b ' + b.b.toFixed(2));
-    if (a.eps !== b.eps) parts.push('\u03b5 ' + b.eps.toFixed(2));
-    if (a.mu !== b.mu) parts.push('\u03bc ' + b.mu.toFixed(3));
-    if (!parts.length) return;
-    events.push({ gen: st.generation + st.round / ROUNDS, label: parts.join(', ') });
-    if (events.length > 60) events.splice(1, 1);
-    chartDirty = true;
-  }
-  function firstLabel(p) { return INST_SHORT[p.inst] + ', ' + RULE_SHORT[p.rule] + (p.xrev === 'defect' ? ', ' + XREV_SHORT.defect : '') + (p.choice ? '' : ', ' + CHOICE_SHORT[false]); }   /* the settings a run starts with that differ from the defaults (version 7: leaving by choice is on by default) */
-  function captureSnap() {                                   /* a timestamped picture of the tables, kept on the record */
-    var gen = st.generation, g, k, i;
-    if (gen !== 1 && gen % snapStride !== 0) return;
-    var d = new Float32Array(st.G);
-    for (g = 0; g < st.G; g++) { var n = 0, nc = 0; for (k = 0; k < CAP; k++) { i = st.seats[g * CAP + k]; if (i >= 0) { n++; nc += st.strat[i]; } } d[g] = n ? nc / n : -1; }
-    snaps.push({ gen: gen, d: d });
-    if (snaps.length > 200) { snaps = snaps.filter(function (x, j) { return j % 2 === 0; }); snapStride *= 2; }
-  }
-  function closeRound(quiet) {
-    if (st.round + 1 >= ROUNDS) captureSnap();
-    prevStrat.set(st.strat);
-    monitorRound();
-    var res = Model.endRound(st, PR.mu, roundInfo);
-    lastRound = roundInfo;
-    if (res.generationEnded) pushRecord(monitorGeneration(res.record));
-    if (!quiet) { updateReadouts(); updateHud(); }
-    return res.generationEnded;
-  }
-  function pushRecord(rec) {
-    var s = series;
-    s.acc[0] += rec.cFreq; s.acc[1] += rec.partC; s.acc[2] += rec.partD; s.acc[3] += rec.emptyShare; s.acc[4] += rec.emptyAllGen; s.acc[5] += rec.outAllGen;
-    s.cnt++; s.last = rec.generation;
-    if (s.cnt < s.stride) return;
-    s.c.push(s.acc[0] / s.cnt); s.pc.push(s.acc[1] / s.cnt); s.pd.push(s.acc[2] / s.cnt);
-    s.e.push(s.acc[3] / s.cnt); s.eg.push(s.acc[4] / s.cnt); s.og.push(s.acc[5] / s.cnt);
-    s.g.push(rec.generation); s.acc = [0, 0, 0, 0, 0, 0]; s.cnt = 0;
-    if (s.c.length > 1200) {                                /* halve the resolution */
-      ['c', 'pc', 'pd', 'e', 'eg', 'og'].forEach(function (k) { var a = s[k], b = [], j; for (j = 0; j + 1 < a.length; j += 2) b.push((a[j] + a[j + 1]) / 2); s[k] = b; });
-      s.g = s.g.filter(function (x, j) { return j % 2 === 1; });
-      s.stride *= 2;
-    }
-    chartDirty = true;
-  }
-
-  /* ----- stepwise play ----- */
-  function caption(idx) {
-    var ri = roundInfo || {};
-    if (idx === 0) return ri.moved ? ri.moved + (ri.moved === 1 ? ' member migrates' : ' members migrate') : 'Nobody migrates';
-    if (idx === 1) return ri.seated + ' take a seat' + (ri.waiting ? ', ' + ri.waiting + ' wait for one' : '') + (ri.vacant ? ', ' + ri.vacant + ' seats stay empty' : '');
-    if (idx === 2) {
-      var lc = PR.choice ? ', ' + ri.declined + ' declined, ' + ri.exited + ' left by choice' : '';
-      if (PR.rule === 'members') return (PR.inst.charAt(0) === '1' ? ri.rejected + ' turned away at entry' : 'Nobody is screened before the game') + lc;
-      return (PR.inst === '00' ? 'Nobody is screened' : ri.rejected + ' turned away at entry, ' + ri.expelled + ' expelled') + lc;
-    }
-    if (idx === 3) return ri.games + ' of ' + st.G + ' tables play, with ' + ri.playC + ' cooperators and ' + ri.playD + ' defectors';
-    if (idx === 4) return 'Each participant records what the others in the game did';
-    if (idx === 5) return PR.inst.charAt(1) === '1' ? ri.expelledAfter + ' expelled after the game' : 'Nobody is screened after the game';
-    return 'Players copy the strategies of higher earners. Scores reset.';
-  }
-  function setRail(idx) { for (var j = 0; j <= LEARN; j++) $('ph' + j).className = j === idx ? 'on' : ''; }
-  function startAnim(now, phase) {
-    fx.set(px); fy.set(py); fr.set(pr);
-    syncPool(); setTargets();
-    anim = { t0: now, dur: DUR[speed] || DUR.normal, phase: phase }; animT = 0;
-  }
-  function advance(now) {
-    if (phaseIdx > lastPhase()) phaseIdx = 0;
-    var ph = phaseIdx;
-    execPhase(ph); setRail(ph); $('cNote').textContent = caption(ph);
-    startAnim(now, ph); updateHud();
-  }
-  function ease(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
-  function interpolate(t) {
-    var e = reduce ? 1 : ease(t), i;
-    for (i = 0; i < N; i++) {
-      var dx = tx[i] - fx[i], dy = ty[i] - fy[i];
-      var bend = (Math.abs(dx) + Math.abs(dy) > 40) ? Math.sin(Math.PI * e) * 0.1 : 0;
-      px[i] = fx[i] + dx * e - dy * bend; py[i] = fy[i] + dy * e + dx * bend; pr[i] = fr[i] + (tr[i] - fr[i]) * e;
-    }
-    animT = t; if (anim.phase === LEARN) blend = t;
-  }
-  function finishAnim(now) {
-    var ph = anim.phase, last = lastPhase(); snap(); anim = null; dirty = true;
-    if (ph < last) { phaseIdx = ph + 1; return; }
-    if (ph === last && closeRound(false)) {                  /* a generation ended: show the learning step */
-      blend = 0; setRail(LEARN); $('cNote').textContent = caption(LEARN);
-      startAnim(now, LEARN); return;
-    }
-    blend = 1; phaseIdx = 0;
-  }
-  function settle() {                                        /* finish whatever is on screen at once */
-    if (!anim) return;
-    var ph = anim.phase, last = lastPhase(); anim = null; blend = 1;
-    if (ph < last) phaseIdx = ph + 1; else { if (ph === last) closeRound(true); phaseIdx = 0; }
-  }
-
-  /* ----- time-lapse ----- */
-  function quietRound() {
-    var g, k, i, ph;
-    if (phaseIdx > lastPhase()) phaseIdx = 0;
-    for (ph = phaseIdx; ph <= lastPhase(); ph++) runPhase(ph);     /* lastPhase is read again after phase 0 sets the rule of the round */
-    for (g = 0; g < st.G; g++) for (k = 0; k < CAP; k++) { i = st.seats[g * CAP + k]; if (i >= 0) { accOcc[g]++; accShare[g] += st.strat[i]; } }
-    phaseIdx = 0;
-    return closeRound(true);
-  }
-  function tableState() {                                    /* start the overview from the tables as they are */
-    var g, k, i;
-    for (g = 0; g < st.G; g++) {
-      var n = 0, nc = 0;
-      for (k = 0; k < CAP; k++) { i = st.seats[g * CAP + k]; if (i >= 0) { n++; nc += st.strat[i]; } }
-      tableOcc[g] = n / CAP; if (n) tableMix[g] = nc / n;
-    }
-    poolAvg = Model.countUnaffiliated(st); poolShown = String(Math.round(poolAvg));
-  }
-  function lapse(now) {
-    settle();
-    if (!lapseOn) { lapseOn = true; setRail(-1); $('cNote').textContent = 'Time-lapse. Each table shows its share of cooperators.'; tableState(); lastText = 0; }
-    var t0 = performance.now(), gens = 0, rounds = 0, accPool = 0, g;
-    accShare.fill(0); accOcc.fill(0);
-    do { if (quietRound()) gens++; rounds++; accPool += lastRound.unaffiliated; } while (performance.now() - t0 < 11 && gens < 8);
-    for (g = 0; g < st.G; g++) {
-      if (accOcc[g] > 0) tableMix[g] += 0.1 * (accShare[g] / accOcc[g] - tableMix[g]);
-      tableOcc[g] += 0.1 * (accOcc[g] / (rounds * CAP) - tableOcc[g]);
-    }
-    poolAvg += 0.1 * (accPool / rounds - poolAvg);
-    if (now - lastText > 500) { lastText = now; updateHud(); updateReadouts(); poolShown = String(Math.round(poolAvg)); }
-    dirty = true;
-  }
-
-  /* ----- drawing ----- */
-  function rrect(c, x, y, w, h, rad) {
-    c.beginPath(); c.moveTo(x + rad, y); c.arcTo(x + w, y, x + w, y + h, rad); c.arcTo(x + w, y + h, x, y + h, rad);
-    c.arcTo(x, y + h, x, y, rad); c.arcTo(x, y, x + w, y, rad); c.closePath();
-  }
-  function glyph(x, y, r, coop, al) {
-    ctx.globalAlpha = al; ctx.fillStyle = coop ? COL.coop : COL.defect; ctx.beginPath();
-    if (coop) ctx.arc(x, y, r, 0, TAU);
-    else { var h = r * 1.18; ctx.moveTo(x, y - h); ctx.lineTo(x + h, y); ctx.lineTo(x, y + h); ctx.lineTo(x - h, y); ctx.closePath(); }
-    ctx.fill(); ctx.globalAlpha = 1;
-  }
-  function fmtK(v) { return (v < -0.05 ? '−' : '') + Math.abs(v).toFixed(1); }
-  function drawOverview() {                                  /* time-lapse: one disc per table, no individual players */
-    var d = lay.dpr, W = lay.W, HH = lay.HH, R = lay.oR, g, p = lay.pool;
-    ctx.setTransform(d, 0, 0, d, 0, 0);
-    ctx.fillStyle = COL.stage; ctx.fillRect(0, 0, W, HH);
-    ctx.fillStyle = COL.stage2; rrect(ctx, p.x, p.y, p.w, p.h, 12); ctx.fill();
-    ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.font = '500 12px ' + FONT;
-    ctx.fillStyle = 'rgba(226,238,240,0.7)'; ctx.fillText('Unaffiliated', p.x + 10, p.y + 14);
-    var lw = ctx.measureText('Unaffiliated ').width;
-    ctx.font = '700 12px ' + FONT; ctx.fillStyle = '#fff'; ctx.fillText(poolShown, p.x + 10 + lw + 2, p.y + 14);
-    var bw = p.w - 20, frac = Math.max(0, Math.min(1, poolAvg / N));
-    ctx.fillStyle = 'rgba(226,238,240,0.14)'; rrect(ctx, p.x + 10, p.y + 32, bw, 8, 4); ctx.fill();
-    if (frac > 0.004) { ctx.fillStyle = 'rgba(226,238,240,0.72)'; rrect(ctx, p.x + 10, p.y + 32, Math.max(8, bw * frac), 8, 4); ctx.fill(); }
-    for (g = 0; g < st.G; g++) {
-      var t = lay.tables[g];
-      ctx.beginPath(); ctx.arc(t.x, t.y, R, 0, TAU); ctx.fillStyle = mix(tableMix[g], 0.12 + 0.8 * Math.min(1, tableOcc[g])); ctx.fill();
-      ctx.strokeStyle = 'rgba(226,238,240,0.16)'; ctx.lineWidth = 1; ctx.stroke();
-    }
-  }
-  function draw() {
-    if (lapseOn) { drawOverview(); return; }
-    var d = lay.dpr, W = lay.W, HH = lay.HH, r0 = lay.r, R = lay.R, g, i, k, p = lay.pool;
-    ctx.setTransform(d, 0, 0, d, 0, 0);
-    ctx.fillStyle = COL.stage; ctx.fillRect(0, 0, W, HH);
-    ctx.fillStyle = COL.stage2; rrect(ctx, p.x, p.y, p.w, p.h, 12); ctx.fill();
-    ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.font = '500 12px ' + FONT;
-    ctx.fillStyle = 'rgba(226,238,240,0.7)'; ctx.fillText('Unaffiliated', p.x + 10, p.y + 14);
-    var lw = ctx.measureText('Unaffiliated ').width;
-    ctx.font = '700 12px ' + FONT; ctx.fillStyle = '#fff'; ctx.fillText(String(pool.length), p.x + 10 + lw + 2, p.y + 14);
-
-    var Ri = lay.Ri;
-    for (g = 0; g < st.G; g++) {
-      var t = lay.tables[g], n = 0, nc = 0, sumk = 0;
-      for (k = 0; k < CAP; k++) { i = st.seats[g * CAP + k]; if (i >= 0) { n++; nc += st.strat[i]; sumk += st.k[i]; } }
-      ctx.strokeStyle = 'rgba(226,238,240,0.10)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(t.x, t.y, R, 0, TAU); ctx.stroke();
-      ctx.beginPath(); ctx.arc(t.x, t.y, Ri, 0, TAU);
-      ctx.fillStyle = COL.stage2; ctx.fill();
-      var gl = tableGlow[g];
-      if (gl > 0.02 && !lapseOn) {
-        ctx.strokeStyle = mix(st.gameN[g] ? st.gameC[g] / st.gameN[g] : 0, 0.9 * gl); ctx.lineWidth = 1.5 + 3 * gl;
-        ctx.beginPath(); ctx.arc(t.x, t.y, Ri + 1 + (1 - gl) * 3, 0, TAU); ctx.stroke();
-      }
-      ctx.fillStyle = 'rgba(226,238,240,0.18)';
-      for (k = 0; k < CAP; k++) if (st.seats[g * CAP + k] < 0) { ctx.beginPath(); ctx.arc(t.seats[k].x, t.seats[k].y, Math.max(1.6, r0 * 0.22), 0, TAU); ctx.fill(); }
-      if (!lapseOn && Ri >= 9) {
-        ctx.textAlign = 'center';
-        if (st.gameHeld[g]) { ctx.fillStyle = '#fff'; ctx.font = '700 ' + Math.min(26, Math.round(Ri * 0.64)) + 'px ' + FONT; ctx.fillText(st.gameC[g] + '/' + st.gameN[g], t.x, t.y + 0.5); }
-        else if (n) { ctx.fillStyle = 'rgba(226,238,240,0.5)'; ctx.font = '500 ' + Math.min(24, Math.round(Ri * 0.58)) + 'px ' + FONT; ctx.fillText(fmtK(sumk / n), t.x, t.y + 0.5); }
-      }
-    }
-    if (anim && (anim.phase <= 2 || anim.phase === 5) && !reduce) {   /* paths of the players moving in this phase */
-      var a = Math.sin(Math.PI * Math.min(1, animT));
-      for (i = 0; i < N; i++) {
-        var f = flow[i]; if (!f) continue;
-        ctx.strokeStyle = f === 1 ? rgba(PALE, 0.5 * a) : f === 2 ? rgba(PALE, 0.24 * a) : f === 3 ? rgba(RA, 0.6 * a) : f === 4 ? rgba(RE, 0.62 * a) : rgba(RL, 0.62 * a);
-        ctx.lineWidth = f >= 3 ? 1.7 : 1; ctx.setLineDash(f === 3 ? [5, 4] : f === 2 ? [2, 4] : f === 5 ? [0.5, 4] : []); ctx.lineCap = f === 5 ? 'round' : 'butt';
-        ctx.beginPath(); ctx.moveTo(fx[i], fy[i]); ctx.lineTo(px[i], py[i]); ctx.stroke();
-      }
-      ctx.setLineDash([]); ctx.lineCap = 'butt';
-    }
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    for (i = 0; i < N; i++) {
-      var x = px[i], y = py[i], rr = pr[i], seated = st.group[i] >= 0;
-      var al = (!seated && (st.excluded[i] || st.left[i]) && !lapseOn) ? 0.5 : 1;
-      if (blend < 1 && prevStrat[i] !== st.strat[i]) { glyph(x, y, rr, prevStrat[i], al * (1 - blend)); glyph(x, y, rr, st.strat[i], al * blend); }
-      else glyph(x, y, rr, st.strat[i], al);
-      if (seated && st.newcomer[i] && !lapseOn) { ctx.strokeStyle = 'rgba(255,255,255,0.92)'; ctx.lineWidth = lay.lw; ctx.beginPath(); ctx.arc(x, y, rr + lay.ring, 0, TAU); ctx.stroke(); }
-    }
-  }
-  function niceStep(span, target) {
-    var raw = Math.max(1, span) / target, mag = Math.pow(10, Math.floor(Math.log(raw) / Math.LN10)), n = raw / mag;
-    return Math.max(1, Math.round((n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * mag));
-  }
-  function fmtGen(v) { return Math.round(v).toLocaleString('en-US'); }
-  function drawThumb(sn, x, y, size) {
-    var G = sn.d.length, cols = G === 28 ? 7 : (G === 16 ? 4 : (G === 20 ? 5 : Math.ceil(Math.sqrt(G)))), rows = Math.ceil(G / cols), g;
-    var cw = (size - 8) / cols, ch = (size - 8) / rows, rad = Math.min(cw, ch) * 0.36;
-    cctx.fillStyle = COL.stage; rrect(cctx, x, y, size, size, 7); cctx.fill();
-    for (g = 0; g < G; g++) {
-      cctx.fillStyle = sn.d[g] < 0 ? 'rgba(226,238,240,0.16)' : mix(sn.d[g], 1);
-      cctx.beginPath(); cctx.arc(x + 4 + ((g % cols) + 0.5) * cw, y + 4 + (((g / cols) | 0) + 0.5) * ch, rad, 0, TAU); cctx.fill();
-    }
-  }
-  function drawChart() {
-    var W = Math.max(240, Math.floor(chart.clientWidth || 300)), HC = 140, d = Math.min(window.devicePixelRatio || 1, 2.5);
-    if (chart.width !== Math.round(W * d) || chart.height !== Math.round(HC * d)) { chart.width = Math.round(W * d); chart.height = Math.round(HC * d); chart.style.height = HC + 'px'; }
-    cctx.setTransform(d, 0, 0, d, 0, 0); cctx.clearRect(0, 0, W, HC);
-    cctx.font = '400 10.5px ' + FONT;
-    var L = Math.max(30, Math.ceil(cctx.measureText('100%').width) + 9);          /* room for the widest axis label */
-    var RM = 8, T = 80, B = 20, w = W - L - RM, h = HC - T - B, n = series.c.length, j, q;
-    var last = Math.max(2, series.last);
-    function X(gen) { return L + w * (Math.max(1, Math.min(last, gen)) - 1) / (last - 1); }
-    function Y(v) { return T + h * (1 - Math.max(0, Math.min(1, v))); }
-    cctx.textBaseline = 'middle'; cctx.textAlign = 'right'; cctx.lineWidth = 1;
-    [0, 0.5, 1].forEach(function (v) {
-      var y = Math.round(Y(v)) + 0.5;
-      cctx.strokeStyle = COL.rule; cctx.beginPath(); cctx.moveTo(L, y); cctx.lineTo(L + w, y); cctx.stroke();
-      cctx.fillStyle = COL.muted; cctx.fillText(Math.round(v * 100) + '%', L - 5, y);
-    });
-    cctx.textBaseline = 'alphabetic';
-    if (!n) { cctx.textAlign = 'center'; cctx.fillStyle = COL.muted; cctx.fillText('The record starts after the first generation', L + w / 2, T + h * 0.3); return; }
-
-    var step = niceStep(last - 1, Math.max(2, Math.floor(w / 84))), tk;            /* generation ticks */
-    cctx.textAlign = 'center'; cctx.fillStyle = COL.muted;
-    for (tk = step; tk <= last; tk += step) {
-      var xt = Math.round(X(tk)) + 0.5;
-      cctx.strokeStyle = COL.rule; cctx.beginPath(); cctx.moveTo(xt, T); cctx.lineTo(xt, T + h + 4); cctx.stroke();
-      if (xt < L + w - 14) cctx.fillText(fmtGen(tk), xt, HC - 4);
-    }
-    cctx.textAlign = 'left'; cctx.fillText('Gen.', 0, HC - 4);
-
-    function trace(arr, color, width, dash) {
-      cctx.strokeStyle = color; cctx.lineWidth = width; cctx.lineJoin = 'round'; if (dash) cctx.setLineDash(dash); cctx.beginPath();
-      for (j = 0; j < n; j++) { if (j) cctx.lineTo(X(series.g[j]), Y(arr[j])); else cctx.moveTo(X(series.g[j]), Y(arr[j])); }
-      cctx.stroke(); if (dash) cctx.setLineDash([]);
-    }
-    cctx.beginPath(); cctx.moveTo(X(series.g[0]), Y(0)); for (j = 0; j < n; j++) cctx.lineTo(X(series.g[j]), Y(series.pc[j])); cctx.lineTo(X(series.g[n - 1]), Y(0)); cctx.closePath();
-    cctx.fillStyle = 'rgba(10,133,115,0.18)'; cctx.fill();
-    trace(series.pd, COL.defectInk, 1.6); trace(series.e, COL.focus, 1.8, [4, 3]); trace(series.c, COL.coopInk, 2.2);
-    cctx.fillStyle = COL.coopInk; cctx.beginPath(); cctx.arc(X(series.g[n - 1]), Y(series.c[n - 1]), 3.2, 0, TAU); cctx.fill();
-
-    var right = -1e9;                                                             /* flags: changes of rule or parameter */
-    cctx.font = '650 10.5px ' + FONT; cctx.textAlign = 'left';
-    for (q = 0; q < events.length; q++) {
-      var xe = Math.round(X(events[q].gen)) + 0.5, tw = cctx.measureText(events[q].label).width;
-      cctx.strokeStyle = COL.ink; cctx.lineWidth = 1; cctx.setLineDash([3, 3]); cctx.beginPath(); cctx.moveTo(xe, T - 12); cctx.lineTo(xe, T + h); cctx.stroke(); cctx.setLineDash([]);
-      var lx = Math.min(xe + 4, L + w - tw);
-      if (lx >= right + 6) { cctx.fillStyle = COL.ink; cctx.fillText(events[q].label, lx, T - 4); right = lx + tw; }
-    }
-
-    var size = 44, K = Math.max(1, Math.floor(w / 58)), used = {}, prev = -1e9;     /* snapshots, each with its generation */
-    cctx.font = '400 10.5px ' + FONT; cctx.textAlign = 'center';
-    for (j = 0; j < K; j++) {
-      var target = 1 + (last - 1) * (j + 0.5) / K, best = null, bd = Infinity;
-      for (q = 0; q < snaps.length; q++) { var dd = Math.abs(snaps[q].gen - target); if (dd < bd) { bd = dd; best = snaps[q]; } }
-      if (!best || used[best.gen]) continue;
-      var cx = Math.max(L + size / 2, Math.min(L + w - size / 2, X(best.gen)));
-      if (cx - prev < size + 8) continue;
-      used[best.gen] = 1; prev = cx;
-      drawThumb(best, cx - size / 2, 2, size);
-      cctx.fillStyle = COL.muted; cctx.fillText(fmtGen(best.gen), cx, 2 + size + 12);
-    }
-  }
-
-  /* ----- readouts ----- */
-  function pct(v) { return Math.round(100 * v) + '%'; }
-  function updateHud() {
-    $('cGen').textContent = 'Generation ' + st.generation.toLocaleString('en-US');
-    $('cRound').textContent = 'Round ' + Math.min(st.round + 1, ROUNDS) + ' of ' + ROUNDS;
-    $('cFreq').textContent = pct(Model.countC(st) / N);
-  }
-  function updateReadouts() {
-    $('sC').textContent = pct(Model.countC(st) / N);
-    $('sUn').textContent = String(Model.countUnaffiliated(st));
-    var lr = lastRound;
-    $('sPC').textContent = lr ? pct(lr.playC / N) : '–'; $('sPD').textContent = lr ? pct(lr.playD / N) : '–';
-    $('sAway').textContent = lr ? String(lr.rejected) : '–'; $('sExp').textContent = lr ? String(lr.expelled + (lr.expelledAfter || 0)) : '–';
-    $('sDecl').textContent = lr ? String(lr.declined) : '–'; $('sLeft').textContent = lr ? String(lr.exited) : '–';
-    $('sRev').textContent = lr ? String(lr.reviews + (lr.reviewsAfter || 0)) : '–';
-    $('sEmpty').textContent = mon && mon.empty !== null ? String(mon.empty) : '–';
-    $('sEmptyGen').textContent = mon && mon.emptyGen !== null ? String(mon.emptyGen) : '–';
-    $('sOutGen').textContent = mon && mon.outGen !== null ? String(mon.outGen) : '–';
-  }
-
-  /* ----- controls ----- */
-  function radio(name) { return document.querySelector('input[name="' + name + '"]:checked').value; }
-  function readParams() {
-    P = { inst: radio('inst'), m: parseFloat($('m').value), b: parseFloat($('b').value), mu: parseFloat($('mu').value), eps: parseFloat($('eps').value), rule: $('rule').value,
-          choice: $('choice').value === 'on', xrev: $('xrev').value, xprob: parseFloat($('xp').value) };
-    $('mOut').textContent = P.m.toFixed(2); $('bOut').textContent = P.b.toFixed(2);
-    $('muOut').textContent = P.mu.toFixed(3); $('epsOut').textContent = P.eps.toFixed(2); $('xpOut').textContent = P.xprob.toFixed(2);
-    $('instNote').textContent = INST_NOTE[P.inst];
-    $('ruleNote').textContent = RULE_NOTE[P.rule] + (P.choice ? ' ' + CHOICE_NOTE : '');
-    var sp = radio('speed');
-    if (sp !== speed) { speed = sp; stageEl.classList.toggle('lapse', speed === 'lapse'); leaveLapse(); dirty = true; }
-  }
-  function leaveLapse() {
-    if (!lapseOn || (speed === 'lapse' && running)) return;
-    lapseOn = false; flow.fill(0); syncPool(); setTargets(); snap(); updateHud(); updateReadouts();
-    setRail(-1); $('cNote').textContent = running ? '' : 'Paused. Press Play or Step to continue.'; dirty = true; chartDirty = true;
-  }
-  function setPlayLabel() {
-    var bt = $('play'); bt.setAttribute('aria-label', running ? 'Pause' : 'Play'); bt.setAttribute('aria-pressed', running ? 'true' : 'false');
-  }
-  function togglePanel(btn, panel) {                         /* Parameters and Key open below the links */
-    var open = panel.hidden; panel.hidden = !open; btn.setAttribute('aria-expanded', open ? 'true' : 'false');
-    if (open && panel.scrollIntoView) panel.scrollIntoView({ block: 'nearest' });
-  }
-  function seatLabels() {                                    /* the number of tables follows the players per table */
-    Array.prototype.forEach.call($('seats').options, function (o) { var S = parseInt(o.value, 10); o.textContent = S + ', in ' + (S / CAP) + ' tables'; });
-  }
-  function init() {
-    readParams(); reserveHud();
-    var seed = (Date.now() ^ Math.floor(Math.random() * 0x7fffffff)) >>> 0;
-    CAP = parseInt($('tableCap').value, 10); seatLabels();
-    st = Model.create({ groups: parseInt($('seats').value, 10) / CAP, cap: CAP, initC: parseFloat($('init').value), unknownScore: Number($('unknownScore').value), seed: seed });
-    world.setAttribute('aria-label', 'Tables of up to ' + CAP + ' players, with unaffiliated players below. Circles are cooperators and diamonds are defectors.');
-    PR = params(); pool = []; snaps = []; snapStride = 1; events = [{ gen: 1, label: firstLabel(P) }]; anim = null; phaseIdx = 0; steps = 0; blend = 1; roundInfo = null; lastRound = null; lapseOn = false;
-    series = { c: [], pc: [], pd: [], e: [], eg: [], og: [], g: [], stride: 1, acc: [0, 0, 0, 0, 0, 0], cnt: 0, last: 1 };
-    monitorReset();
-    tableGlow.fill(0); tableMix.fill(0.5); tableOcc.fill(1); flow.fill(0); prevStrat.set(st.strat);
-    computeLayout(); syncPool(); setTargets(); snap();
-    showRail(); setRail(-1); $('cNote').textContent = 'Press Play, or Step through one phase at a time.';
-    updateHud(); updateReadouts(); dirty = true; chartDirty = true;
-  }
-  function relayout() {
-    if (!st) return;
-    var w = boxWidth(), desk = isDesk();
-    if (w && (w !== lastWidth || desk !== lastDesk || (desk && (window.innerHeight || 0) !== lastH))) { settle(); computeLayout(); syncPool(); setTargets(); snap(); dirty = true; }
-    reserveHud(); chartDirty = true;
-  }
-  function reserveHud() {                                    /* fix the width of changing numbers to their longest text, so no line rewraps during a run */
-    [['cGen', 'Generation 888,888'], ['cRound', 'Round 10 of 10'], ['cFreq', '100%']].forEach(function (x) {
-      var el = $(x[0]), keep = el.textContent;
-      el.style.minWidth = ''; el.textContent = x[1];
-      var w = el.getBoundingClientRect ? el.getBoundingClientRect().width : 0;
-      el.textContent = keep; if (w) el.style.minWidth = Math.ceil(w) + 'px';
-    });
-  }
-  $('play').addEventListener('click', function () { running = !running; steps = 0; setPlayLabel(); if (!running) leaveLapse(); });
-  $('step').addEventListener('click', function () { if (running) { running = false; setPlayLabel(); leaveLapse(); } steps = Math.min(steps + 1, 3); });
-  $('reset').addEventListener('click', function () { running = false; setPlayLabel(); init(); });
-  $('openParams').addEventListener('click', function () { togglePanel($('openParams'), $('params')); });
-  $('openKey').addEventListener('click', function () { togglePanel($('openKey'), $('keyPanel')); });
-  ['m', 'b', 'mu', 'eps', 'xp'].forEach(function (id) { $(id).addEventListener('input', readParams); });
-  $('rule').addEventListener('change', readParams);           /* like the institution: applies from the next round, no restart */
-  $('choice').addEventListener('change', readParams);         /* the same */
-  $('xrev').addEventListener('change', readParams);           /* the same */
-  Array.prototype.forEach.call(document.querySelectorAll('input[name="inst"], input[name="speed"]'), function (el) { el.addEventListener('change', readParams); });
-  $('unknownScore').addEventListener('change', function () { running = false; setPlayLabel(); init(); });
-  $('tableCap').addEventListener('change', function () { running = false; setPlayLabel(); init(); });
-  $('seats').addEventListener('change', function () { running = false; setPlayLabel(); init(); });
-  $('init').addEventListener('change', function () { running = false; setPlayLabel(); init(); });
-  window.addEventListener('resize', relayout);
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { reserveHud(); relayout(); dirty = true; chartDirty = true; });
-
-  function frame(now) {
-    var g;
-    if (speed === 'lapse' && running) lapse(now);
-    else if (anim) { var t = (now - anim.t0) / anim.dur; if (t >= 1) finishAnim(now); else { interpolate(t); dirty = true; } }
-    else if (running || steps > 0) { if (!running) steps--; advance(now); }
-    for (g = 0; g < st.G; g++) if (tableGlow[g] > 0.02) { tableGlow[g] *= 0.94; dirty = true; }
-    if (dirty) { dirty = false; draw(); }
-    if (chartDirty && (!lapseOn || now - lastTape > 400)) { chartDirty = false; lastTape = now; drawChart(); }
-    requestAnimationFrame(frame);
-  }
-  init();
-  requestAnimationFrame(frame);
-
-  /* read-only handle for automated checks */
-  window.__sim = { state: function () { return st; }, phase: function () { return phaseIdx; }, animating: function () { return !!anim; },
-                   series: function () { return series; }, last: function () { return lastRound; }, pool: function () { return pool.length; },
-                   rule: function () { return PR && PR.rule; }, events: function () { return events; }, settings: function () { return PR; },
-                   monitor: function () { return mon; } };
+    const f=has?signed(a[I.net],Math.abs(a[I.net]*100-Math.round(a[I.net]*100))>1e-8?3:2):'—';
+    const tip='集団 '+id+'　'+codes[r]+'　純利得 '+f;
+    mark+=id+',';
+    buttons+='<button data-g="'+g+'" style="--accent:'+bright[r]+'" aria-label="'+tip+'" title="'+tip+'"><span class="id"><em>'+idx(id)+'</em><b>'+f+'</b></span><span class="people">'+people+'</span></button>';
+ }
+ if(mark!==plate){$('board').innerHTML=buttons;plate=mark;blueprint=buttons}
+ else if(blueprint!==buttons){
+   let holder=document.createElement('template');holder.innerHTML=buttons;
+   for(let [i,b] of Array.from(holder.content.children).entries()){
+     let node=$('board').children[i];node.title=b.title;node.setAttribute('aria-label',b.title);node.style.cssText=b.style.cssText;
+     if(node.innerHTML!==b.innerHTML)node.innerHTML=b.innerHTML;
+   }blueprint=buttons
+ }
+ $('boardNote').textContent=has?'協力者の投資 '+int(v[I.cInvest])+'人　誤投資 '+int(v[I.dInvest])+'人　当期合計 '+signed(v[I.net],3):'集団を選択すると詳細を表示';
+}
+const palette=['#007a6c','#4266bc','#d15a25','#9549a6'];
+function describe(){
+ const byRule=chart==='profit'||chart==='groups'&&!view;
+ let labels=byRule?codes:chart==='coop'?[['協力者','参加した協力者','協力者の投資','誤投資'],['新規の協力者','在籍中の協力者'],['協力者','参加希望','希望かつ許可','実参加']][view]:chart==='info'?[['情報あり','協力者に悪評','非協力者に良評'],['直接観察','ゴシップ','不明'],['良評','悪評','既知の0点','不明'],['希望したが不許可','悪評を0にすると参加']][view]:['総集団数','ゲーム成立','在籍者なし'];
+ let unit=chart==='profit'?'1集団100回あたり':chart==='coop'||chart==='info'&&view===3?'人 / 回':chart==='groups'?'集団 / 回':'割合（%）';
+ const text=chart==='profit'?(view===1?'基準は「'+codes[ref()]+'」。比較する規則の一方がない区間に差は表示しない。':'各区間内にその規則を使った集団の平均。規則がない区間は線を切る。'):
+ chart==='coop'?['協力者には不参加も含む。実参加と協力者の投資は行動エラーがない場合に重なる。','ゲームに参加した協力者を当期の新規候補と在籍者に分けた。','本人の参加希望と集団の許可がそろっても、相手がいなければゲームは成立しない。'][view]:
+ chart==='groups'?(w.p.mode==='fixed'?'規則を固定しているため採用数は一定。「設定」で模倣または設立・消滅を選べる。':w.p.mode==='copy'?'集団は20のまま、各規則の採用数が変化する。切り替えは次の回から有効。':'新設と消滅で総数も変わる。区間内の各回に存在した集団の平均数。'):
+ ['情報ありは全候補間の割合。誤りは各戦略への既知の評判を分母とする。','直接観察を優先し、観察していない場合のみ最後のゴシップを使う。','判定前の評判別に、実際にゲームに参加した相手の投資を集計。','協力者のうち本人が希望して不許可となった人数と、個別の仮想判定で参加できる人数。'][view];
+ return {labels,unit,text,colors:byRule?colors:palette}
+}
+function values(b){
+ const v=sum(b.rows),n=b.end-b.start+1;
+ if(chart==='profit')return b.rows.map(a=>view===1?diff(a,b.rows[ref()]):per(a,['net','','gross','cost'][view]));
+ if(chart==='groups')return (view?[v[I.exposure],v[I.games],v[I.empty]]:b.rows.map(a=>a[I.exposure])).map(x=>x/n);
+ if(chart==='coop')return [[b.pop,v[I.cPlay],v[I.cInvest],v[I.dInvest]],[v[I.cEntry],v[I.cStay]],[b.pop,v[I.cWish],v[I.cJoined],v[I.cPlay]]][view].map(x=>x/n);
+ if(view===3)return [v[I.cDenied]/n,v[I.cWouldPlay]/n];
+ let pc=(a,z)=>ratio(100*v[I[a]],z);
+ if(view===2)return ['pos','neg','zero','unk'].map(s=>pc(s+'Invest',v[I[s+'Plays']]));
+ let direct=pc('direct',v[I.pairs]),heard=pc('heard',v[I.pairs]);
+ return view?[direct,heard,direct==null?null:100-direct-heard]:[ratio(100*(v[I.direct]+v[I.heard]),v[I.pairs]),pc('cNeg',addC(v)),pc('dPos',addD(v))]
+}
+function plot(){
+ if(!w)return;
+ let cn=$('chart'),width=cn.clientWidth,height=cn.clientHeight;if(width<16||height<16)return;
+ const scale=Math.min(3,window.devicePixelRatio||1);cn.width=Math.round(width*scale);cn.height=Math.round(height*scale);
+ const x=cn.getContext('2d');x.scale(scale,scale);
+ const {labels,colors:cs,unit,text}=describe(),bins=w.history.bins,data=bins.map(values);
+ $('span').textContent='1点 '+int(w.history.width)+' 回'+(w.history.width>1?'以内':'');
+ $('ytitle').textContent=unit;set('legend',labels.map((l,i)=>'<span class="legendItem"><i class="swatch" style="background:'+cs[i]+'"></i>'+l+'</span>').join(''));
+ $('chartNote').textContent=text;
+ x.font='11px system-ui';x.fillStyle='#5a7478';x.textAlign='center';
+ if(!data.length||!data.some(q=>q.some(v=>v!=null))){x.fillText(!data.length?'再生または ＋1 で測定を開始':'該当する記録がありません',width/2,height/2);$('tip').hidden=true;return}
+ let hi=0,lo=0;for(let a of data)for(let q of a)if(q!=null){lo=Math.min(q,lo);hi=Math.max(q,hi)}
+ if(chart==='info'&&view!==3){hi=100;lo=0}
+ else if(chart==='groups')hi=Math.max(hi,20);
+ if(!hi&&!lo)hi=1;
+ const step=Math.pow(10,Math.floor(Math.log10((hi-lo)/4))),tick=[1,2,2.5,5,10].find(k=>k*step>=(hi-lo)/4)*step;
+ hi=Math.ceil(hi/tick)*tick;lo=Math.floor(lo/tick)*tick;
+ const left=width<360?39:47,right=width-19,top=12,bot=height-25,X=i=>data.length===1?(left+right)/2:left+i/(data.length-1)*(right-left),Y=v=>top+(hi-v)/(hi-lo)*(bot-top);
+ x.textAlign='right';x.textBaseline='middle';
+ for(let v=lo;v<=hi+tick/10;v+=tick){
+   x.fillText(String(+v.toFixed(5)),left-7,Y(v));x.beginPath();x.strokeStyle=Math.abs(v)<1e-8?'#a3b9ba':'#e4ecec';x.moveTo(left,Y(v));x.lineTo(right,Y(v));x.stroke()
+ }
+ x.textAlign='center';
+ let ticks=Math.min(data.length,width>470?5:3);
+ for(let i=0;i<ticks;i++){let k=Math.round(i*(data.length-1)/Math.max(1,ticks-1));let label=short(bins[k].end);x.fillText(label,Math.min(X(k),width-x.measureText(label).width/2-1),height-9)}
+ x.lineJoin='round';x.lineCap='round';
+ for(let r=0;r<labels.length;r++){
+   x.strokeStyle=x.fillStyle=cs[r];x.lineWidth=1.85;x.beginPath();let prev=false;
+   for(let i=0;i<data.length;i++){let v=data[i][r];if(v==null){prev=false;continue}if(prev)x.lineTo(X(i),Y(v));else{x.moveTo(X(i),Y(v));x.lineTo(X(i)+.2,Y(v))}prev=true}
+   x.stroke();let v=data[data.length-1][r];if(v!=null){x.beginPath();x.arc(right===X(data.length-1)?right:X(data.length-1),Y(v),3.2,0,Math.PI*2);x.fill()}
+ }
+ $('tip').hidden=hover<0;
+ if(hover>=0){
+   let i=Math.max(0,Math.min(data.length-1,Math.round(hover*(data.length-1)))),b=bins[i],m=X(i);
+   x.strokeStyle='#799295';x.lineWidth=1;x.beginPath();x.moveTo(m,top);x.lineTo(m,bot);x.stroke();
+   $('tip').innerHTML=(b.start===b.end?int(b.end):int(b.start)+'〜'+int(b.end))+' 回'+labels.map((s,k)=>'<br>'+s+'　'+fmt(data[i][k])+(unit.includes('%')&&data[i][k]!=null?'%':'')).join('');
+   $('tip').style.cssText='top:6px;left:'+Math.max(0,Math.min(width-$('tip').offsetWidth,m>width/2?m-$('tip').offsetWidth-6:m+6))+'px';
+ }
+}
+$('chart').onpointermove=e=>{let width=$('chart').clientWidth,l=width<360?39:47;hover=Math.min(1,Math.max(0,(e.offsetX-l)/(width-l-19)));plot()};
+$('chart').onpointerleave=$('chart').onblur=()=>{hover=-1;plot()};
+$('chart').onkeydown=e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();hover=Math.max(0,Math.min(1,(hover<0?1:hover)+(e.key==='ArrowLeft'?-1:1)/Math.max(1,w.history.bins.length-1)));plot()}};
+new ResizeObserver(plot).observe($('plot'));
+function compare(){
+ const b=w.tot[ref()],S=w.tot;
+ const max=Math.max(1,...S.map(v=>Math.abs(net(v))));
+ const counts=i=>w.t?w.last[i][I.exposure]:w.p.mix[i];
+ const out=S.map((v,i)=>{
+  let n=net(v);
+  let row=[tag(i),int(counts(i)),int(v[I.exposure]),fmt(per(v,'games'),1)+'',fmt(per(v,'cPlay')),fmt(per(v,'cInvest')),fmt(per(v,'dInvest')),fmt(per(v,'gross')),fmt(per(v,'cost')),
+  (n==null?'':'<span class="spark"><i style="width:'+100*Math.abs(n)/max+'%;background:'+colors[i]+'"></i></span>')+'<b>'+fmt(n)+'</b>',i===ref()?'基準':delta(diff(v,b))];row.splice(1,0,...row.splice(9,2));row.base=i===ref();return row
+ });
+ set('rules',table(['規則','純利得','純利得差','集団数','延べ集団回数','成立率 %','参加した協力者','協力者の投資','誤投資','粗利得','費用'],out));
+ const v=allV(),a=ref()===2?0:2,dd=diff(S[a],b);
+ $('gain').textContent=!since()?'集計を開始すると結果を表示する。':'1集団あたりの平均純利得は '+fmt(net(v))+'。'+(dd==null?'比較できる記録がない規則は「—」。':'「'+codes[a]+'」と「'+codes[ref()]+'」の差は '+signed(dd)+'。')+(w.p.mode==='fixed'?'':' 規則はその回に使ったものに帰属する。');
+ if(!$('components').open)return;
+ const contrib=(v,key,mult)=>{let d=diff(v,b,key);return d==null?'—':delta(d*mult)};
+ const mul=w.p.b-1;
+ set('flows','<h3>基準との差を利得に換算</h3>'+tab(['規則','新規の協力者','在籍の協力者','誤投資','選別費','追放費','送信費','純利得差'],
+ S.map((v,i)=>[tag(i),contrib(v,'cEntryInvest',mul),contrib(v,'cStayInvest',mul),contrib(v,'dInvest',mul),contrib(v,'checks',-w.p.check),contrib(v,'expelled',-w.p.expel),contrib(v,'sent',-w.p.msg),delta(diff(v,b))]))+
+ '<p>投資1件で集団に残る額は倍率から1を引いた '+fmt(mul)+'。費用の増加分には負の符号を付ける。表示の丸めで合計がずれる場合がある。</p>'+
+ '<h3>協力者の参加過程</h3>'+tab(['規則','候補','希望','希望かつ許可','実参加','うち新規','うち在籍','投資成功','投資失敗'],
+ S.map((v,i)=>[tag(i),...['cCandidate','cWish','cJoined','cPlay','cEntry','cStay','cInvest'].map(k=>fmt(per(v,k))),v[I.exposure]?fmt(per(v,'cPlay')-per(v,'cInvest')):'—']))+
+ '<p>各欄は1集団100回あたりの延べ人数。希望と許可がそろっても1人だけならゲームは成立しない。</p>')
+}
+$('components').ontoggle=compare;
+function reputation(){
+ const f=+$('filter').value,v=f===-1?allV():w.tot[f],C=addC(v),D=addD(v),known=C+D;
+ const rate=(name,a,b,unit='件')=>'<div><span>'+name+'</span><strong>'+pct(a,b)+'</strong><small>'+int(a)+' / '+int(b)+unit+'</small></div>';
+ set('rates',rate('情報あり',known,v[I.pairs])+rate('協力者に悪評',v[I.cNeg],C)+rate('非協力者に良評',v[I.dPos],D)+rate('既知の0点',v[I.cZero]+v[I.dZero],known));
+ const mrow=(title,k,total)=>[title,...['Pos','Zero','Neg'].map(s=>int(v[I[k+s]])+' <small>'+pct(v[I[k+s]],total)+'</small>'),int(total),int(v[I[k+'Missing']])];
+ set('matrix',table(['相手の現在の戦略','良評（正）','既知の0点','悪評（負）','既知の計','不明'],[mrow('協力者','c',C),mrow('非協力者','d',D)]));
+ set('judgments','<p>参加を希望しながら不許可になった協力者は延べ <b>'+int(v[I.cDenied])+' 人</b>。その人への負の評判だけを0点に戻すと、<b>'+int(v[I.cWouldJoin])+' 人</b>が許可され、既に相手がいる <b>'+int(v[I.cWouldPlay])+' 人</b>がゲームに参加できる。</p>'+
+ note('各人を1人ずつ仮に再判定し、本人と他候補の判断を固定した値。実際の投資・評判は変えない。現在の戦略と評判のずれには、観察後の戦略変更や行動エラーも含まれる。'));
+ if(!$('sources').open)return;
+ let source=(k,n)=>[n,...['c','d'].map(s=>pct(v[I[s+k+(s==='c'?'Neg':'Pos')]],v[I[s+k]])),pct(v[I[k.toLowerCase()+'Right']],v[I[k.toLowerCase()+'Known']])];
+ set('moreRep','<h3>情報源と戦略の一致</h3>'+tab(['情報源','協力者に悪評','非協力者に良評','正負がついた評判の一致率'],[source('Direct','直接観察'),source('Heard','ゴシップ')])+
+ '<p>左の2率は各戦略の既知の評判を分母にする。右端は既知の0点を除き、協力者への良評と非協力者への悪評を合計した割合。戦略の偏りに影響される。</p>'+
+ '<h3>最後の記録後に相手が戦略を変えた場合</h3>'+tab(['相手','戦略変更ありの記録','変更ありの誤り率','変更なしの誤り率'],
+ [['協力者','c',C],['非協力者','d',D]].map(([s,k,n])=>[s,pct(v[I[k+'AfterSwitch']],n),pct(v[I[k+'FalseOld']],v[I[k+'AfterSwitch']]),pct(v[I[k+'FalseOther']],n-v[I[k+'AfterSwitch']])]))+
+ '<p>記録から平均 '+fmt(ratio(v[I.ageTotal],known),1)+' 回が経過。相手が一度でも戦略を変えた記録を「変更あり」とする。変更後に元へ戻った場合も含む。観察者2人で同じ相手の正・0・負が違った割合は '+pct(v[I.signDisagree],v[I.judgePairs])+'。誤り率の分母には既知の0点も含む。</p>'+
+ '<h3>判定前の評判と、その回に実行した投資</h3>'+tab(['評判','相手が実参加した件数','うち投資','投資率'],['pos','zero','neg','unk'].map((k,i)=>[[ '良評','既知の0点','悪評','不明'][i],int(v[I[k+'Plays']]),int(v[I[k+'Invest']]),pct(v[I[k+'Invest']],v[I[k+'Plays']])]))+
+ '<p>相手がゲームに参加した場合だけ、判定直前の評判と投資を照合する。複数の候補が同じ相手を見ていればその人数分を数える。不参加者が投資した場合の予測はできない。分母が0のときは「—」。</p>')
+}
+$('sources').ontoggle=reputation;$('filter').onchange=reputation;
+function population(){
+ const v=allV(),n=since();$('mode').textContent=modes[w.p.mode];
+ const row=(i,k)=>[i===4?'合計':tag(i),int(i===4?20:w.p.mix[i]),fmt(ratio(k[I.exposure],n),2),int(w.t?i===4?w.last.reduce((a,b)=>a+b[I.exposure],0):w.last[i][I.exposure]:i===4?20:w.p.mix[i]),int(ids(MAX).filter(g=>w.alive[g]&&(i===4||w.rule[g]===i)).length),int(k[I.change]),int(k[I.births]),int(k[I.deaths])];
+ set('population',tab(['規則','初期','期間平均','当期','次回','他規則へ変更','設立','消滅'],[...w.tot.map((r,i)=>row(i,r)),row(4,v)])+note((w.p.mode==='turn'?'世代中に一度もゲームが成立しない集団が消滅候補。最終回に5人全員が参加した集団が設立候補。いずれも確率 '+pct(w.p.delta,1)+'、上限40集団。新集団に親の2人が移り、規則を引き継ぐ。':w.p.mode==='copy'?'定員あたりまたは延べ参加者あたりの純利得を使って集団が模倣する。規則が変わっても集団は存続する。':'集団数と規則を固定。人がいない集団と消滅した集団を区別する。')+' 世代末に変更し、次回から適用。変更・設立・消滅は測定期間の合計。'))
+}
+function modal(title,html){
+ if(active){halt();draw()}
+ $('subject').textContent=title;$('content').innerHTML=html;
+ if(!$('modal').open)$('modal').showModal();$('modal').scrollTop=0
+}
+const close=()=>$('modal').close();
+$('close').onclick=close;$('modal').onclick=e=>{if(e.target===$('modal')&&e.target.getBoundingClientRect){let b=e.target.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)close()}};
+function groups(){
+ const records=Array.from(w.byId.values()).filter(s=>s.v[I.exposure]);
+ modal('集団別の成績',note(range()+'。番号は集団固有。規則を変えても同じ番号を使う。「100回換算」は実際に存在した回数で割る。')+
+ tab(['集団','最終規則','回数','投資','粗利得','費用','累積純利得','100回換算'],records.sort((a,b)=>net(b.v)-net(a.v)).map(s=>{
+ let v=s.v,g=w.lastId.indexOf(s.id);
+ return [g<0?'#'+idx(s.id)+' 終了':'<button class="text" data-g="'+g+'">#'+idx(s.id)+' ↗</button>',tag(s.rule),int(v[I.exposure]),int(v[I.cInvest]+v[I.dInvest]),fmt(v[I.gross]),fmt(v[I.cost]),delta(v[I.net]),fmt(net(v))]
+ }))+(!records.length?'<p>測定期間の記録はまだありません。</p>':''))
+}
+function inspect(g){
+ if(g<0)return;
+ const id=w.lastId[g],r=w.lastRule[g],s=w.byId.get(id),v=w.row[g];
+ let lead='<p class="note">'+tag(r)+'　'+(w.t?'第 '+int(w.t)+' 回　純利得 '+signed(v[I.net],3)+'　＝　粗利得 '+fmt(v[I.gross],3)+' − 費用 '+fmt(v[I.cost],3):'初期配置')+'</p>';
+ if(!w.t){
+   modal('集団 '+idx(id),lead+'<p>候補　'+ids(N).filter(i=>w.place[i]===g).map(i=>'#'+idx(i+1)+(w.c[i]?' 協力者':' 非協力者')).join('　')+'</p>');return
+ }
+ const team=ids(w.count[g]).map(i=>w.list[M*g+i]),label=i=>'#'+idx(i+1);
+ let body=tab(['候補','戦略','区分','本人','集団','ゲーム','個人利得'],team.map(i=>[label(i),w.beforeC[i]?'協力':'非協力',w.fresh[i]?'新規':'在籍',w.choice[i]?'希望':'辞退',!w.checked[i]?'選別なし':w.allow[i]?'許可':'不許可',w.action[i]===1?'投資':w.action[i]===0?'投資せず':w.choice[i]&&w.allow[i]?'単独':'不参加',signed(w.reward[i],3)]));
+ let matrix=tab(['観察者 ↓　相手 →',...team.map(label),'本人の閾値','許可の閾値'],team.map((x,i)=>[label(x),...team.map((y,j)=>{
+   let u=g*M*M+i*M+j,z=w.read[u];return i===j?'・':z===9?'不明':'<span class="'+cls(z)+'">'+signed(z,0)+'</span>'+(w.src[u]===2?' 伝':'')+'<small> ('+w.lag[u]+')</small>'
+ }),w.l[x],w.k[x]]));
+ modal('集団 '+idx(id),'<div class="prose">'+lead+'<h3>希望、許可、実際の投資</h3>'+body+
+ '<p>個人利得はその回の分配から本人の投資を引いた額。選別などの費用は集団から引く。'+(w.p.individual?'個人の模倣にも、候補で等分した費用を反映する。':'')+'</p>'+
+ '<h3>参加を決める直前の私的評判</h3>'+matrix+'<p>行の人が列の人につけた点数。括弧内は記録からの経過回数。「伝」はゴシップ。本人は行の平均と自分の参加閾値を比べる。集団は列の平均と、本人を除く候補の許可閾値の平均を比べる。ともに等号を含む。</p>'+
+ (s?.v[I.exposure]?'<h3>この集団の累積純利得　'+signed(s.v[I.net])+'</h3>'+tab(['採用した規則','回数','粗利得','費用','純利得'],s.byRule.map((a,i)=>[tag(i),int(a[I.exposure]),...['gross','cost','net'].map(k=>a[I.exposure]?fmt(a[I[k]]):'—')])):'')+'<button class="text" id="list">← 全集団の利得一覧</button></div>');
+ $('list').onclick=groups
+}
+$('allGroups').onclick=groups;
+for(let el of [$('board'),$('content')])el.addEventListener('click',e=>{let b=e.target.closest('button[data-g]');if(b)inspect(+b.dataset.g)});
+$('settings').onclick=()=>{
+ const p=w.p;
+ const field=(k,s,step=.01,min=0,max=1,value=p[k])=>'<label>'+s+'<input type="number" name="'+k+'" value="'+value+'" min="'+min+'" max="'+max+'" step="'+step+'" required></label>',
+ sel=(k,s,choices)=>'<label>'+s+'<select name="'+k+'">'+Object.entries(choices).map(([key,label])=>opt(key,label).replace('<option',String(p[k])===key?'<option selected':'<option')).join('')+'</select></label>',
+ block=(s,t,id='')=>'<section '+(id?'id="'+id+'"':'')+'><h3>'+s+'</h3><div class="fields">'+t+'</div></section>';
+ modal('シミュレーション設定','<form id="edit">'+block('社会と模倣',
+ field('seed','乱数シード',1,0,2147483600)+sel('initial','初期の協力者',{seed:'偶数シードで全員、奇数で0人',c:'全員',d:'0人',half:'50人（説明用）'})+sel('mode','集団の変化',modes)+sel('h','模倣間隔',{10:'10回',20:'20回',40:'40回'})+sel('reset','私的評判',mem)+field('move','移動確率','any')+field('b','公共財の倍率',.01,1,5)+field('beta','個人の模倣強度',.1,0,10)+field('mu','個人の再抽選確率','any'))+
+ '<h3>初期の集団数　<span id="mixTotal"></span></h3><div class="fields mix">'+codes.map((s,i)=>field('n'+i,s,1,0,20,p.mix[i])).join('')+'</div>'+
+ '<div class="btns">'+['各5','全てなし','在籍 1','在籍 10','在籍 19','全て在籍'].map((s,i)=>'<button type="button" data-mix="'+i+'">'+s+'</button>').join('')+'</div>'+
+ block('規則をまねる設定',sel('den','模倣に使う純利得',{cap:'定員・ラウンドあたり',person:'延べ実参加者あたり'})+field('bg','集団の模倣強度',.1,0,40)+field('mg','規則の再抽選確率','any'),'copySet')+
+ block('設立・消滅の設定',field('delta','世代末の確率','any'),'turnSet')+
+ block('評判と行動　確率は0～1',field('eps','認知エラー率','any')+field('f','協力者の投資失敗率','any')+field('d','非協力者の誤投資率','any')+
+ field('g','ゴシップ送信確率','any')+sel('common','認知エラーの生じ方',{false:'観察者ごとに独立',true:'同じ行動で共通'})+
+ sel('up','不明時の点数・本人',{'-1':'−1',0:'0',1:'+1'})+sel('ug','不明時の点数・集団',{'-1':'−1',0:'0',1:'+1'}))+
+ block('費用　投資額1に対する単価',field('check','選別1件','any')+field('expel','在籍の不許可1件','any')+field('msg','ゴシップ1通','any')+sel('individual','費用の反映先',{false:'集団の純利得のみ',true:'個人の模倣にも反映'}))+
+ '<div class="btns"><button type="button" id="free">費用なし</button><button type="button" id="cost">比較用の単価</button></div>'+
+ '<p class="units">変更を適用すると現在の記録を消し、初期配置に戻る。比較用の確率と単価はモデル上の仮定。</p>'+
+ '<div class="apply"><span id="invalid" role="alert"></span><button class="solid" type="submit">この条件で初期化</button></div></form>');
+ const form=$('edit'),f=form.elements;
+ function sync(){
+   $('copySet').hidden=f.mode.value!=='copy';$('turnSet').hidden=f.mode.value!=='turn';
+   $('mixTotal').textContent=ids(4).reduce((a,i)=>a+Number(f['n'+i].value),0)+' / 20';
+ }
+ form.oninput=sync;sync();
+ form.onclick=e=>{
+   let b=e.target.closest('button');if(!b)return;
+   if(b.dataset.mix!=null){let i=+b.dataset.mix,n=[0,0,1,10,19,20][i];(i?[20-n,0,n,0]:[5,5,5,5]).forEach((x,j)=>f['n'+j].value=x);sync()}
+   if(['free','cost'].includes(b.id))for(let k of Object.keys(fee))f[k].value=b.id==='free'?0:fee[k];
+ };
+ form.onsubmit=e=>{
+   e.preventDefault();let a={mix:ids(4).map(i=>+f['n'+i].value)};
+   for(let [key,value] of new FormData(form)){
+     if(/^n\d$/.test(key))continue;
+     a[key]=typeof defaults[key]==='number'?Number(value):typeof defaults[key]==='boolean'?value==='true':value;
+   }
+   try{config(a)}catch(e){$('invalid').textContent=e.message;return}
+   close();preset=-1;reset(a);choose(a.mode==='fixed'?'profit':'groups')
+ }
+};
+$('longrun').onclick=()=>{
+ modal('長期実行','<div class="prose"><h3>現在の状態から進める</h3><form id="jump" class="btns"><input type="number" aria-label="追加ラウンド数" min="1" max="2000000" value="1000" required><button type="submit">ラウンド追加</button></form>'+
+ '<h3>研究と同じ長さで最初から計算</h3><p>現在の条件・同じシードでやり直し、最後の20万回だけを集計する。途中で停止した場合は測定期間を確認する。</p><div class="btns"><button id="shortTerm">40万回・後半を集計</button><button id="extended">160万回・最後の20万回を集計</button></div>'+
+ note('ブラウザでは1社会を計算する。独立した複数社会の平均とは区別する。タブが非表示の間は実行が一時停止することがある。')+'</div>');
+ $('jump').onsubmit=e=>{e.preventDefault();let n=+$('jump').querySelector('input').value;close();run(n)};
+ const fresh=n=>{close();reset(w.p);run(n,n-200000)};
+ $('shortTerm').onclick=()=>fresh(400000);$('extended').onclick=()=>fresh(1600000)
+};
+$('help').onclick=()=>modal('指標の読み方','<article class="prose">'+
+ '<h3>同じ社会で有利な選別規則を比べる</h3><p>100人、各集団の定員は5人。初回表示は基本条件で100回進めた1社会。「初期状態に戻す」で0回から観察できる。条件を選び直すと記録を消して初期配置に戻る。集団の枠を押すと候補ごとの情報、本人の参加希望と集団の判断を確認できる。</p>'+
+ '<h3>1回の順序</h3><p>在籍者の移動と空席への再配分を行い、候補全員が本人の希望と集団の許可を同時に判定する。規則は選別なし、加入時のみ、在籍中のみ、両方の4種類。本人はどの規則でも毎回判断する。両方の条件を満たした人が2人以上いれば投資する機会を得る。1人だけなら在籍は続く。</p>'+
+ '<p>協力者は1、非協力者は0を投資する意図を持つ。実際の投資総額に倍率を掛けて参加者で等分する。個人の利得は分配額から自身の投資額を引く。集団の粗利得は（倍率 − 1）× 実際の投資件数。ここから選別、追放、ゴシップの費用を引くと純利得になる。在籍の不許可は本人も辞退した場合を含む。</p>'+
+ '<h3>評判と判断</h3><p>ゲームに加わった観察者が、投資した相手の点数を1上げ、投資しなかった相手を1下げる。範囲は−5～＋5。認知エラーは記録する符号を反転する。ゴシップは1行動につき最大1通、目撃者が記録した値を不参加者1人に送る。直接観察が0点でも伝聞より優先する。集団番号順に処理するため、同じ回に届いた情報も判定前なら使う。</p>'+
+ '<p>保有率の分母は同じ集団の候補間で評価できる組。集団の採用可否を決める前に、戦略ごとに既知の評判を数える。悪評は負、良評は正。集団の許可は他候補の閾値に依存し、悪評だけで不許可にはならない。戦略の正誤は測定だけに使い、モデル内の人物は相手の戦略を直接知ることができない。</p>'+
+ '<h3>世代交代</h3><p>各人は利得に応じて協力戦略と2つの閾値をまとめてまねる。集団の規則の模倣、集団の設立・消滅は別々の条件。模倣の重みは対象の平均利得×模倣強度の指数。個人は1回、集団は定員1人1回または延べ参加者1人あたりで計算し、参加者がいなければ参加者基準の値は0とする。盤面と実績にはその回に使った戦略と規則を表示し、更新内容は次の回から示す。</p>'+
+ '<h3>比べるときの注意</h3><p>規則ごとの純利得は、実際にその規則を使った延べ集団回数で割って100倍する。集団の構成が変わると、規則を採用した時期にも差がつく。差の基準は変更可能。グラフは区間ごとに分母から再集計する。表示幅を超えた場合は隣り合う区間をまとめる。</p>'+
+ '<p>基本条件は誤り、費用、ゴシップが0。費用ありは選別と追放が各0.01、送信が0.001。低エラーは認知と投資失敗が各1%、誤投資0。設定は比較用。設立・消滅は既存の別実験を持ち越しモデルに組み込んだ探索条件。</p></article>');
+function save(name,blob){
+ let url=URL.createObjectURL(blob),a=document.createElement('a');a.download='membership13_'+w.p.seed+'_'+w.start+'-'+w.t+'_'+name;a.href=url;a.click();setTimeout(()=>URL.revokeObjectURL(url),15000)
+}
+function num(x){return x==null?'':+x.toFixed(9)}
+function exportData(type){
+ const configCols=Object.keys(w.p),settings=configCols.map(k=>String(w.p[k]).replaceAll(',','-'));
+ const records=[['start','end','group_id','rule','rule_label','baseline','gross_100','net_100','net_diff_100','cost_100','mean_groups','C_bad_known_pct','D_good_known_pct','known_pct',...names,...configCols.map(k=>'param_'+k)]];
+ const row=(a,b,id,r,v,base)=>{
+   let E=v[I.exposure],all=r===-1;
+   const counts=Array.from(v,num);if(!all)counts[I.cAll]='';
+   records.push([a,b,id,all?'ALL':['N','A','R','B'][r],all?'全体':codes[r],codes[ref()],num(per(v,'gross')),num(net(v)),!all&&base?num(diff(v,base)):'',num(per(v,'cost')),num(E/(b-a+1)),num(ratio(v[I.cNeg]*100,addC(v))),num(ratio(v[I.dPos]*100,addD(v))),num(ratio((addC(v)+addD(v))*100,v[I.pairs])),...counts,...settings]);
+ };
+ if(type==='groups'){
+  for(let s of w.byId.values())if(s.v[I.exposure])s.byRule.forEach((v,r)=>{if(v[I.exposure])row(s.from,s.to,s.id,r,v,null)})
+ }else{
+   const pack=(a,b,rows,pop)=>{let v=sum(rows);v[I.cAll]=pop;row(a,b,'',-1,v,null);rows.forEach((q,r)=>row(a,b,'',r,q,rows[ref()]))};
+   if(type==='total')pack(w.start,w.t,w.tot,w.populationSum);else for(let x of w.history.bins)pack(x.start,x.end,x.rows,x.pop)
+ }
+ save(type+'.csv',new Blob(['\uFEFF'+records.map(a=>a.join(',')).join('\r\n')+'\r\n'],{type:'text/csv;charset=utf-8;'}))
+}
+$('download').onclick=()=>{
+ modal('測定結果と設定を保存','<div class="prose"><h3>'+range()+'</h3><div class="btns">'+['規則別の集計','時系列','集団別の集計'].map((s,i)=>'<button data-export="'+['total','series','groups'][i]+'" '+(!since()?'disabled':'')+'>'+s+' CSV</button>').join('')+'</div>'+
+ '<p>各CSVにシード、条件、測定範囲を含む。集団別は集団と規則の組ごとに1行。時系列はグラフの各区間に対応する。分母がない率・利得差は空欄。exposure は延べ集団回数、net は累積純利得、net_100 は100回換算、net_diff_100 は基準との差。cAll は全体の延べ協力者数、cPlay はゲームに参加した延べ協力者数、cInvest と dInvest は各戦略の実際の投資数。行に記録する戦略は模倣前のもの。</p>'+
+ '<h3>同じ試行を再生する</h3><div class="btns"><button id="recipe">設定と区間を保存</button><button id="readRecipe">設定を読み込む</button><input id="jsonFile" type="file" accept=".json" hidden></div><p id="recipeStatus"></p><p>この端末で計算する。設定を読み込むと現在の測定を終了し、最初から同じ区間まで進める。</p></div>');
+ for(let b of $('content').querySelectorAll('[data-export]'))b.onclick=()=>exportData(b.dataset.export);
+ $('recipe').onclick=()=>save('run.json',new Blob([JSON.stringify({version:13,settings:w.p,start:w.start,end:w.t},null,2)],{type:'application/json'}));
+ $('readRecipe').onclick=()=>$('jsonFile').click();
+ $('jsonFile').onchange=async function(){
+   try{
+     if(!this.files[0]||this.files[0].size>8192)throw Error();
+     let {version,settings,start,end}=JSON.parse(await this.files[0].text());
+     if(version!==13||!Number.isInteger(start)||start<1||!Number.isInteger(end)||end<0||end>5000000||start>end+1||!Array.isArray(settings.mix)||Object.keys(settings).length!==Object.keys(defaults).length||Object.keys(defaults).some(k=>typeof settings[k]!==typeof defaults[k]))throw Error();
+     const cfg=config(settings);preset=-1;close();reset(cfg);if(end>0)run(end,start-1)
+   }catch(e){$('recipeStatus').textContent='第13版で保存した設定ファイルを選択してください。'}
+ }
+};
+reset({},100);choose('profit');
 })();
+
 </script>
 </body>
 </html>
