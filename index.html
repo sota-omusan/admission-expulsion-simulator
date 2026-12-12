@@ -69,7 +69,11 @@ small,.calc,.note{color:var(--muted);font-size:13px;line-height:1.7}
 .payrow i{display:block;background:var(--green);height:100%}
 .payrow strong{text-align:right;font-size:16px;font-weight:600}
 .calc{margin-top:16px}
-.footer{margin-top:-12px;gap:10px}
+.footer{margin-top:-12px;gap:5px}
+.interval{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:13px;white-space:nowrap}
+#interval{min-height:36px;border-color:#c0cecc;padding:0 4px;color:var(--ink);background:transparent}
+#interval:hover{background:#e4eeeb}
+@media(max-width:385px){.footer{gap:2px}.footer .minor,.interval{font-size:12px;gap:3px;padding:0}#interval{padding:0 1px}}
 .minor{background:transparent;border:none;padding:0 5px;color:var(--muted);font-size:13px;font-weight:500}
 .minor:hover{background:transparent;text-decoration:underline}
 dialog{border:0;box-shadow:0 12px 70px #0d252e32;border-radius:18px;color:var(--ink);padding:18px 24px 26px;max-height:85dvh;width:min(500px,94vw);font-size:14px;line-height:1.8}
@@ -153,6 +157,10 @@ a{color:var(--green)}
   </section>
   <div class="footer">
     <button class="minor" id="open">Model</button>
+    <label class="interval">Imitation <select id="interval" aria-label="Imitation interval" title="Repeat from the start to this round">
+      <option value="10" selected>10 rounds</option><option value="40">40 rounds</option>
+      <option value="50">50 rounds</option><option value="100">100 rounds</option>
+    </select></label>
     <button class="minor" id="go">Go to round</button>
   </div>
 </div>
@@ -170,7 +178,7 @@ a{color:var(--green)}
     <dt>Membership</dt><dd>A person must want to join or stay, and the group must accept them. Both decide at the same time.</dd>
     <dt>Public goods</dt><dd>Games require at least two members. Cooperators invest 1, defectors invest 0. Players split 1.8 times the total equally. Each pays their own investment.</dd>
     <dt>Reputation</dt><dd>Players privately score each other. An investment adds 1, no investment subtracts 1. Scores persist after strategy changes.</dd>
-    <dt>Imitation</dt><dd>Every 10 rounds, each person copies one individual’s strategy and two thresholds. Higher payoffs make imitation more likely.</dd>
+    <dt>Imitation</dt><dd>Every <span data-h>10</span> rounds, each person copies one individual’s strategy and two thresholds. Higher payoffs make imitation more likely.</dd>
   </dl>
   <details><summary>Decision rules</summary>
     <p><b>Participation.</b> A person wants to join or stay if their mean score for the other candidates meets their participation threshold.</p>
@@ -178,7 +186,7 @@ a{color:var(--green)}
     <p>Image scores range from −5 to +5. Unknown reputations count as 0 in both decisions.</p>
   </details>
   <details><summary>Parameters</summary>
-    <p>Selection weight = exp(2 × mean payoff over 10 rounds). Role models come from the entire population. Nonplayers earn 0.</p>
+    <p>Selection weight = exp(2 × mean payoff over <span data-h>10</span> rounds). Role models come from the entire population. Nonplayers earn 0.</p>
     <p>After imitation, each person has a 0.5% chance of drawing a new strategy and thresholds. Thresholds are uniform integers from −6 to +6, both initially and on mutation.</p>
     <p>No action or perception errors, gossip, screening costs or population replacement. Seed 16630002.</p>
     <a href="./v15.html" lang="en">Previous version (Japanese)</a>
@@ -216,7 +224,7 @@ function sum(v){let a=vec();for(let r of v)add(a,r);return a}
 const int= (x,n)=>Number.isInteger(x)&&x>=0&&x<=n;
 function config(o={}){
   const c={...defaults,...o};c.mix=c.mix.slice();
-  if(!int(c.seed,2147483600)||![10,20,40].includes(c.h)||!['keep','clear','shift'].includes(c.reset)||
+  if(!int(c.seed,2147483600)||![10,20,40,50,100].includes(c.h)||!['keep','clear','shift'].includes(c.reset)||
     !['seed','half','c','d'].includes(c.initial)||!['fixed','copy','turn'].includes(c.mode)||
     !['cap','person'].includes(c.den)||c.mix.length!==4||c.mix.some(x=>!int(x,START))||c.mix.reduce((s,x)=>s+x,0)!==START)throw Error('初期の集団数の合計を20にしてください。シードは0～2147483600の整数です。');
   for(let k of ['eps','f','d','g','move','mu','mg','delta','check','expel','msg','bg','beta','b','up','ug']){
@@ -638,8 +646,8 @@ const speed={learn:550,leave:360,join:560,decide:540,game:620};
 const labels={initial:'Start',learn:'Imitation',leave:'Movement',join:'Assignment',decide:'Membership',game:'Game'};
 const empty=()=>({t:0,c:N,q:null,net:[null,null,null,null],board:new Int16Array(G).fill(-1)});
 class Record{
-  constructor(){
-    this.w=new Observer();
+  constructor(h=10){
+    this.w=new Observer({h});
     this.slots=arrange(null,this.w.place);
     this.last=empty();
     this.series=[];this.movie=[];
@@ -876,7 +884,7 @@ function controls(){
   $('playIcon').setAttribute('d',on?'M4 2H8V16H4ZM11 2H15V16H11Z':'M4 2 16 9 4 16Z');
   $('playWord').textContent=busy?'Stop':on?'Pause':'Play';
   $('play').setAttribute('aria-pressed',String(on));
-  $('step').disabled=busy;$('speed').disabled=busy;
+  $('step').disabled=busy;$('speed').disabled=busy;$('interval').disabled=busy;
 }
 function stop(){
   cancelAnimationFrame(raf);raf=0;last=0;credit=0;playing=single=false;
@@ -929,7 +937,7 @@ $('step').onclick=()=>{
   run(true);
 };
 $('reset').onclick=()=>{
-  stop();focus=-1;record=new Record();queue=[];frac=1;f=record.frame;draw(true);
+  stop();focus=-1;record=new Record(record.w.p.h);queue=[];frac=1;f=record.frame;draw(true);
 };
 $('speed').onchange=()=>{last=credit=0};
 for(const key of ['soc','profit'])$(key).onclick=()=>{profit=key==='profit';rendered=null;report()};
@@ -977,17 +985,35 @@ $('jumpForm').onsubmit=e=>{
 };
 function goTo(t){
   stop();queue=[];frac=1;
-  if(t<record.w.t)record=new Record();
+  if(t<record.w.t)record=new Record(record.w.p.h);
   if(t-record.w.t<=250){f=record.seek(t);draw(true);return}
   skipTarget=t;controls();raf=requestAnimationFrame(tick);
 };
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&!skipTarget)stop()});
-// Read-only bookmarks reuse the fixed seed. No model parameter is taken from the URL.
+// Recompute from round one. Preserve the comparison round and tracked player.
+function interval(h){
+  stop();
+  if(![10,40,50,100].includes(h))h=10;
+  $('interval').value=String(h);
+  document.querySelectorAll('[data-h]').forEach(el=>el.textContent=h);
+  if(h!==record.w.p.h){
+    record=new Record(h);queue=[];frac=1;f=record.frame;rendered=null;draw(true);
+  }
+}
+$('interval').onchange=()=>{
+  const t=f.t,h=Number($('interval').value),id=focus;
+  interval(h);
+  const hash=new URLSearchParams({interval:h,round:t});
+  if(id!==-1)hash.set('player',id+1);
+  if(location.protocol==='http:'||location.protocol==='https:')history.replaceState(null,'','#'+hash);
+  goTo(t);
+};
 function bookmark(){
   const hash=new URLSearchParams(location.hash.slice(1));
+  interval(Number(hash.get('interval')));
   const t=Number(hash.get('round')),id=Number(hash.get('player'));
   focus=Number.isInteger(id)&&id>=1&&id<=100?id-1:-1;
-  goTo(Number.isInteger(t)&&t>=1&&t<=1600000?t:100);
+  goTo(hash.get('round')==='0'?0:Number.isInteger(t)&&t>=1&&t<=1600000?t:100);
 }
 window.addEventListener('hashchange',bookmark);
 f=record.frame;bookmark();
