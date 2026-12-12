@@ -190,8 +190,14 @@ dialog::backdrop{background:#0a282fb0;backdrop-filter:blur(3px)}
   <div class="heading"><h2>評判と実際の行動</h2><select id="filter" aria-label="評判の集計対象"></select></div>
   <p class="units">参加を決める直前、同じ集団の候補同士で参照できる評判を、観察者と相手の向き別に数える。</p>
   <div id="rates"></div><div id="matrix" class="scroll"></div>
-  <div id="judgments"></div>
+  <div class="note" id="baseline"></div><div id="judgments"></div>
+  <details id="agreement" open><summary>同じ候補への評判はそろうか</summary><div id="paired"></div></details>
   <details id="sources"><summary>直接観察とゴシップ、情報の古さ、投資の予測力</summary><div id="moreRep"></div></details>
+ </section>
+ <section class="panel tablePanel"><div class="heading"><h2>社会全体の評判の推移</h2><button class="text" id="allCSV">全時点を保存</button></div>
+  <p class="units">全100人の私的評判を、集団を問わず各回の判定前に記録。表には初回からの全測定時点を残す。</p>
+  <div id="globalSummary" class="explain"></div>
+  <details id="milestones"><summary>全員を対象にした一致率と、その内訳</summary><div id="timeline"></div></details>
  </section>
  <section class="panel tablePanel" id="pop"><div class="heading"><h2>集団の増減と規則の普及</h2><span id="mode"></span></div><div id="population"></div></section>
  <footer>1回の試行の記録。集団やラウンドを独立な反復として扱わない。<span>モデルの出発点　<a href="https://doi.org/10.1371/journal.pone.0108423" target="_blank" rel="noopener">Nakamaru &amp; Yokoyama (2014)</a></span><a id="older" href="./v12.html">旧版（英語・第12版）</a></footer>
@@ -212,7 +218,8 @@ const names=('exposure cAll cCandidate players cPlay cEntry cStay cInvest dInves
 'posPlays posInvest negPlays negInvest zeroPlays zeroInvest unkPlays unkInvest '+
 'directKnown directRight heardKnown heardRight cFloor dFloor signDisagree judgePairs ageTotal cWish dWish cAllowed dAllowed cJoined dJoined '+
 'cFalseOld cFalseOther dFalseOld dFalseOther cChecked dChecked cDeniedEntry cDeniedStay cDirectNeg cHeardNeg dDirectPos dHeardPos '+
-'cDirect cHeard dDirect dHeard cAfterSwitch dAfterSwitch cEntryInvest cStayInvest dEntryInvest dStayInvest').split(' ');
+'cDirect cHeard dDirect dHeard cAfterSwitch dAfterSwitch cEntryInvest cStayInvest dEntryInvest dStayInvest '+
+'possiblePairs bothPos bothNeg bothZero cJudgePairs dJudgePairs cBothNeg dBothPos').split(' ');
 const I=Object.fromEntries(names.map((k,i)=>[k,i])), L=names.length;
 const vec=()=>new Float64Array(L),pool=n=>Array.from({length:n},vec);
 function add(a,b){for(let j=0;j<L;j++)a[j]+=b[j];return a}
@@ -303,7 +310,7 @@ class World{
     let g=0;
     for(let r of codes)for(let j=0;j<p.mix[r];j++,g++){this.rule[g]=r;this.uid[g]=g+1;this.alive[g]=1}
     this.lastRule.set(this.rule);this.lastId.set(this.uid);this.beforeC.set(this.c);
-    this.floor=1;this.resetStats();this.numC=this.c.reduce((x,y)=>x+y);
+    this.floor=1;this.snapshots=[];this.resetStats();this.numC=this.c.reduce((x,y)=>x+y);
   }
   resetStats(){
     this.populationSum=0;this.start=this.t+1;this.tot=pool(4);this.byId=new Map();this.history=new History(this.start);
@@ -315,10 +322,31 @@ class World{
     this.series[g]=r;this.byId.set(r.id,r)
   }
   advance(n){for(let i=0;i<n&&!this.dead;i++)this.step()}
+  scan(t){
+    // At the beginning of the round, sample the entire population once.
+    let c=0,numDirect=0,numG=0,known2=0,pp=0,mm=0,zz=0,split=0,cKnown2=0,cMM=0,dKnown2=0,dPP=0,cKnown=0,cMinus=0,dKnown=0,dPlus=0;
+    for(let j=0;j<N;j++){
+      let p=0,m=0,z=0;
+      for(let i=0;i<N;i++)if(i!==j){
+        let a=N*i+j,v;
+        if(this.seen[a]>=this.floor){v=this.score[a];numDirect++}
+        else if(this.told[a]>=this.floor){v=this.heard[a];numG++}
+        else continue;
+        if(v>0)p++;else if(v<0)m++;else z++;
+      }
+      let n=p+m+z,b=n*(n-1)/2,k=p*(p-1)/2,l=m*(m-1)/2;
+      known2+=b;pp+=k;mm+=l;zz+=z*(z-1)/2;split+=p*m+p*z+m*z;
+      if(this.c[j]){c++;cKnown2+=b;cMM+=l;cKnown+=n;cMinus+=m}
+      else {dKnown2+=b;dPP+=k;dKnown+=n;dPlus+=p}
+    }
+    return {step:t,c,numDirect,numG,known2,pp,mm,zz,split,cKnown2,cMM,dKnown2,dPP,cKnown,cMinus,dKnown,dPlus}
+  }
   step(){
     if(this.dead)return;
     const {p,rng,place,fresh,count,gap,app,list,alive,c}=this,t=this.t+1;
     if(p.reset!=='keep'&&this.t%p.h===(p.reset==='shift'?p.h/2:0))this.floor=t;
+    if(t===1||t===10||t===40||t===100||t===200||t===400||t===1000||t===2000||t===4000||t===10000||t===20000||t===40000||t%100000===0)
+      this.snapshots.push(this.scan(t));
     this.beforeC.set(c);this.lastId.set(this.uid);this.lastRule.set(this.rule);
     this.reward.fill(0);this.inGroup.fill(-1);this.action.fill(-1);count.fill(0);
     let na=0,ng=0;this.numC=0;
@@ -407,7 +435,10 @@ class World{
           v[idx]++;v[idx+1]+=action[x];
         }
       }
-      let known=plus+minus+zero;
+      const known=plus+minus+zero,pairs=known*(known-1)/2,pp=plus*(plus-1)/2,mm=minus*(minus-1)/2;
+      v[I.possiblePairs]+=(m-1)*(m-2)/2;
+      v[I.bothPos]+=pp;v[I.bothNeg]+=mm;v[I.bothZero]+=zero*(zero-1)/2;
+      v[c[x]?I.cJudgePairs:I.dJudgePairs]+=pairs;v[c[x]?I.cBothNeg:I.dBothPos]+=c[x]?mm:pp;
       v[I.judgePairs]+=known*(known-1)/2;v[I.signDisagree]+=plus*minus+plus*zero+minus*zero;
       if(!plays){action[x]=-1;continue}
       v[I.cPlay]+=c[x];v[fresh[x]?I.cEntry:I.cStay]+=c[x];v[c[x]?I.cInvest:I.dInvest]+=action[x];
@@ -520,7 +551,7 @@ const presets=[
 const metrics={
  profit:['規則ごとの純利得','基準との差','規則ごとの粗利得','規則ごとの費用'],
  coop:['個体数と投資人数','新規・在籍の協力者','協力者の参加過程'],
- info:['評判の保有と誤り','情報源の内訳','評判別の投資率','協力者の不許可'],
+ info:['評判の保有と誤り','情報源の内訳','評判別の投資率','協力者の不許可','戦略の判別力','評価の一致と情報量','一致の内訳','誤った評価の一致'],
  groups:['規則別の集団数','存在・成立・空の集団']
 };
 let w,chart='profit',view=0,active=false,goal=0,cut=0,track=0,stamp=0,carry=0,lastDraw=0,hover=-1,plate='',blueprint='',notice='',preset=0;
@@ -580,7 +611,7 @@ function draw(){
    a.querySelector('progress').max=goal;a.querySelector('progress').value=w.t;
  }
  $('window').textContent=(cut?'準備中・暫定値　':'')+range()+(since()?'（'+int(since())+'回）':'');
- board();plot();compare();reputation();population();
+ board();plot();compare();reputation();society();population();
 }
 function board(){
  const v=w.snapshot(w.last),has=w.t>0,G=has?v[I.exposure]:20;
@@ -615,19 +646,27 @@ function board(){
 const palette=['#007a6c','#4266bc','#d15a25','#9549a6'];
 function describe(){
  const byRule=chart==='profit'||chart==='groups'&&!view;
- let labels=byRule?codes:chart==='coop'?[['協力者','参加した協力者','協力者の投資','誤投資'],['新規の協力者','在籍中の協力者'],['協力者','参加希望','希望かつ許可','実参加']][view]:chart==='info'?[['情報あり','協力者に悪評','非協力者に良評'],['直接観察','ゴシップ','不明'],['良評','悪評','既知の0点','不明'],['希望したが不許可','悪評を0にすると参加']][view]:['総集団数','ゲーム成立','在籍者なし'];
+ let labels=byRule?codes:chart==='coop'?[['協力者','参加した協力者','協力者の投資','誤投資'],['新規の協力者','在籍中の協力者'],['協力者','参加希望','希望かつ許可','実参加']][view]:chart==='info'?[['情報あり','協力者に悪評','非協力者に良評'],['直接観察','ゴシップ','不明'],['良評','悪評','既知の0点','不明'],['希望したが不許可','悪評を0にすると参加'],['正答率','全て非協力と推定','均衡正答率'],['2人とも既知','既知のうち一致','協力者に2人とも悪評'],['良評同士','悪評同士','0点同士','不一致'],['協力者に2人とも悪評','非協力者に2人とも良評']][view]:['総集団数','ゲーム成立','在籍者なし'];
  let unit=chart==='profit'?'1集団100回あたり':chart==='coop'||chart==='info'&&view===3?'人 / 回':chart==='groups'?'集団 / 回':'割合（%）';
  const text=chart==='profit'?(view===1?'基準は「'+codes[ref()]+'」。比較する規則の一方がない区間に差は表示しない。':'各区間内にその規則を使った集団の平均。規則がない区間は線を切る。'):
  chart==='coop'?['協力者には不参加も含む。実参加と協力者の投資は行動エラーがない場合に重なる。','ゲームに参加した協力者を当期の新規候補と在籍者に分けた。','本人の参加希望と集団の許可がそろっても、相手がいなければゲームは成立しない。'][view]:
  chart==='groups'?(w.p.mode==='fixed'?'規則を固定しているため採用数は一定。「設定」で模倣または設立・消滅を選べる。':w.p.mode==='copy'?'集団は20のまま、各規則の採用数が変化する。切り替えは次の回から有効。':'新設と消滅で総数も変わる。区間内の各回に存在した集団の平均数。'):
- ['情報ありは全候補間の割合。誤りは各戦略への既知の評判を分母とする。','直接観察を優先し、観察していない場合のみ最後のゴシップを使う。','判定前の評判別に、実際にゲームに参加した相手の投資を集計。','協力者のうち本人が希望して不許可となった人数と、個別の仮想判定で参加できる人数。'][view];
+ ['情報ありは全候補間の割合。誤りは各戦略への既知の評判を分母とする。','直接観察を優先し、観察していない場合のみ最後のゴシップを使う。','判定前の評判別に、実際にゲームに参加した相手の投資を集計。','協力者のうち本人が希望して不許可となった人数と、個別の仮想判定で参加できる人数。','正負がついた相手のみ。均衡正答率は協力者と非協力者の正答率を同じ重みで平均する。片方でも欠ける区間は算出しない。','同じ候補への2人の評価を比較する。一致は2人とも既知の組が分母。協力者への悪評の一致は相手が協力者の組に限る。','同じ候補を知る2人の評価を正・負・0に分ける。情報がない人を含む組は除く。','同じ相手を知る2人の判定前の評価を、相手の現在の戦略と照らし合わせる。'][view];
  return {labels,unit,text,colors:byRule?colors:palette}
+}
+function accuracy(v){
+ const c=v[I.cPos]+v[I.cNeg],d=v[I.dPos]+v[I.dNeg];
+ return [ratio(100*(v[I.cPos]+v[I.dNeg]),c+d),ratio(100*d,c+d),c&&d?50*(v[I.cPos]/c+v[I.dNeg]/d):null]
 }
 function values(b){
  const v=sum(b.rows),n=b.end-b.start+1;
  if(chart==='profit')return b.rows.map(a=>view===1?diff(a,b.rows[ref()]):per(a,['net','','gross','cost'][view]));
  if(chart==='groups')return (view?[v[I.exposure],v[I.games],v[I.empty]]:b.rows.map(a=>a[I.exposure])).map(x=>x/n);
  if(chart==='coop')return [[b.pop,v[I.cPlay],v[I.cInvest],v[I.dInvest]],[v[I.cEntry],v[I.cStay]],[b.pop,v[I.cWish],v[I.cJoined],v[I.cPlay]]][view].map(x=>x/n);
+ if(view===5)return [ratio(100*v[I.judgePairs],v[I.possiblePairs]),ratio(100*(v[I.judgePairs]-v[I.signDisagree]),v[I.judgePairs]),ratio(100*v[I.cBothNeg],v[I.cJudgePairs])];
+ if(view===6)return ['bothPos','bothNeg','bothZero','signDisagree'].map(k=>ratio(100*v[I[k]],v[I.judgePairs]));
+ if(view===7)return [ratio(100*v[I.cBothNeg],v[I.cJudgePairs]),ratio(100*v[I.dBothPos],v[I.dJudgePairs])];
+ if(view===4)return accuracy(v);
  if(view===3)return [v[I.cDenied]/n,v[I.cWouldPlay]/n];
  let pc=(a,z)=>ratio(100*v[I[a]],z);
  if(view===2)return ['pos','neg','zero','unk'].map(s=>pc(s+'Invest',v[I[s+'Plays']]));
@@ -642,7 +681,7 @@ function plot(){
  const {labels,colors:cs,unit,text}=describe(),bins=w.history.bins,data=bins.map(values);
  $('span').textContent='1点 '+int(w.history.width)+' 回'+(w.history.width>1?'以内':'');
  $('ytitle').textContent=unit;set('legend',labels.map((l,i)=>'<span class="legendItem"><i class="swatch" style="background:'+cs[i]+'"></i>'+l+'</span>').join(''));
- $('chartNote').textContent=text;
+ $('chartNote').textContent=text+(w.t<=1000&&chart==='profit'?' 現在は1社会の短期の経過。長期の比較は「長期実行」から。':'');
  x.font='11px system-ui';x.fillStyle='#5a7478';x.textAlign='center';
  if(!data.length||!data.some(q=>q.some(v=>v!=null))){x.fillText(!data.length?'再生または ＋1 で測定を開始':'該当する記録がありません',width/2,height/2);$('tip').hidden=true;return}
  let hi=0,lo=0;for(let a of data)for(let q of a)if(q!=null){lo=Math.min(q,lo);hi=Math.max(q,hi)}
@@ -700,6 +739,21 @@ function compare(){
  '<p>各欄は1集団100回あたりの延べ人数。希望と許可がそろっても1人だけならゲームは成立しない。</p>')
 }
 $('components').ontoggle=compare;
+$('agreement').ontoggle=()=>reputation();
+$('milestones').ontoggle=()=>society();
+function society(){
+ const a=w.snapshots,s=a[a.length-1];$('allCSV').disabled=!s;
+ set('globalSummary',s?'直近の測定は第 <b>'+int(s.step)+'</b> 回。2人とも既知の組は <b>'+pct(s.known2,485100)+'</b>。そのうち <b>'+pct(s.known2-s.split,s.known2)+'</b> で評価が一致し、<b>'+pct(s.mm,s.known2)+'</b> が悪評同士。':'最初の測定は第1回の行動前。');
+ if(!$('milestones').open)return;
+ set('timeline',tab(['第何回','協力者','直接観察','ゴシップ','2人とも既知','うち一致','良評同士','悪評同士','0点同士','不一致','協力者に2人とも悪評'],a.map(x=>[int(x.step),int(x.c),pct(x.numDirect,9900),pct(x.numG,9900),pct(x.known2,485100),pct(x.known2-x.split,x.known2),...['pp','mm','zz','split'].map(k=>pct(x[k],x.known2)),pct(x.cMM,x.cKnown2)]))+
+ '<p>直接観察とゴシップは本人以外の全9,900件が分母。2人とも既知の割合は同じ相手を評価する全485,100組が分母。一致とその内訳は2人とも既知の組で計算し、最後の列では相手が協力者の組に限る。0点は情報あり。分母が0なら「—」とする。集計期間と規則の絞り込みはこの表に影響しない。</p>')
+}
+$('allCSV').onclick=()=>{
+ const a=w.snapshots;if(!a.length)return;
+ const keys=Object.keys(w.p);
+ const rows=[['seed_id',...Object.keys(a[0]),...keys.map(k=>'param_'+k)],...a.map(s=>[w.p.seed,...Object.values(s),...keys.map(k=>String(w.p[k]).replaceAll(',','-'))])];
+ save('society_from_1.csv',new Blob(['\uFEFF'+rows.map(a=>a.join(',')).join('\r\n')+'\r\n'],{type:'text/csv;charset=utf-8;'}))
+};
 function reputation(){
  const f=+$('filter').value,v=f===-1?allV():w.tot[f],C=addC(v),D=addD(v),known=C+D;
  const rate=(name,a,b,unit='件')=>'<div><span>'+name+'</span><strong>'+pct(a,b)+'</strong><small>'+int(a)+' / '+int(b)+unit+'</small></div>';
@@ -708,6 +762,13 @@ function reputation(){
  set('matrix',table(['相手の現在の戦略','良評（正）','既知の0点','悪評（負）','既知の計','不明'],[mrow('協力者','c',C),mrow('非協力者','d',D)]));
  set('judgments','<p>参加を希望しながら不許可になった協力者は延べ <b>'+int(v[I.cDenied])+' 人</b>。その人への負の評判だけを0点に戻すと、<b>'+int(v[I.cWouldJoin])+' 人</b>が許可され、既に相手がいる <b>'+int(v[I.cWouldPlay])+' 人</b>がゲームに参加できる。</p>'+
  note('各人を1人ずつ仮に再判定し、本人と他候補の判断を固定した値。実際の投資・評判は変えない。現在の戦略と評判のずれには、観察後の戦略変更や行動エラーも含まれる。'));
+ const [acc,base,balanced]=accuracy(v).map(x=>x==null?'—':fmt(x,2)+'%');
+ set('baseline','<p>正負のついた評判で現在の戦略を判別すると正答率は <b>'+acc+'</b>。同じ相手を全て非協力者と見なす場合は <b>'+base+'</b>。協力者と非協力者を同じ重みで評価した均衡正答率は <b>'+balanced+'</b>。</p>');
+ if($('agreement').open){
+   let k=v[I.judgePairs];
+   set('paired',tab(['2人とも既知','うち一致','良評同士','悪評同士','0点同士','不一致'],[[pct(k,v[I.possiblePairs]),pct(k-v[I.signDisagree],k),...['bothPos','bothNeg','bothZero','signDisagree'].map(j=>pct(v[I[j]],k))]])+
+    '<p>同じ相手を2人とも知る延べ '+int(k)+' 組で、評判の符号を比較する。うち相手が協力者の組では <b>'+pct(v[I.cBothNeg],v[I.cJudgePairs])+'</b> がともに悪評、非協力者の組では <b>'+pct(v[I.dBothPos],v[I.dJudgePairs])+'</b> がともに良評。評判の一致と、現在の戦略を見分けられるかは別々に読む。</p>')
+ }
  if(!$('sources').open)return;
  let source=(k,n)=>[n,...['c','d'].map(s=>pct(v[I[s+k+(s==='c'?'Neg':'Pos')]],v[I[s+k]])),pct(v[I[k.toLowerCase()+'Right']],v[I[k.toLowerCase()+'Known']])];
  set('moreRep','<h3>情報源と戦略の一致</h3>'+tab(['情報源','協力者に悪評','非協力者に良評','正負がついた評判の一致率'],[source('Direct','直接観察'),source('Heard','ゴシップ')])+
@@ -715,8 +776,10 @@ function reputation(){
  '<h3>最後の記録後に相手が戦略を変えた場合</h3>'+tab(['相手','戦略変更ありの記録','変更ありの誤り率','変更なしの誤り率'],
  [['協力者','c',C],['非協力者','d',D]].map(([s,k,n])=>[s,pct(v[I[k+'AfterSwitch']],n),pct(v[I[k+'FalseOld']],v[I[k+'AfterSwitch']]),pct(v[I[k+'FalseOther']],n-v[I[k+'AfterSwitch']])]))+
  '<p>記録から平均 '+fmt(ratio(v[I.ageTotal],known),1)+' 回が経過。相手が一度でも戦略を変えた記録を「変更あり」とする。変更後に元へ戻った場合も含む。観察者2人で同じ相手の正・0・負が違った割合は '+pct(v[I.signDisagree],v[I.judgePairs])+'。誤り率の分母には既知の0点も含む。</p>'+
- '<h3>判定前の評判と、その回に実行した投資</h3>'+tab(['評判','相手が実参加した件数','うち投資','投資率'],['pos','zero','neg','unk'].map((k,i)=>[[ '良評','既知の0点','悪評','不明'][i],int(v[I[k+'Plays']]),int(v[I[k+'Invest']]),pct(v[I[k+'Invest']],v[I[k+'Plays']])]))+
- '<p>相手がゲームに参加した場合だけ、判定直前の評判と投資を照合する。複数の候補が同じ相手を見ていればその人数分を数える。不参加者が投資した場合の予測はできない。分母が0のときは「—」。</p>')
+ '<h3>判定前の評判と、その回に実行した投資</h3>'+tab(['評判','全候補間の件数','うち協力者の割合','相手が実参加した件数','うち投資','投資率'],['pos','zero','neg','unk'].map((k,i)=>{
+ let key=['Pos','Zero','Neg','Missing'][i],all=v[I['c'+key]]+v[I['d'+key]];
+ return [['良評','既知の0点','悪評','不明'][i],int(all),pct(v[I['c'+key]],all),int(v[I[k+'Plays']]),int(v[I[k+'Invest']]),pct(v[I[k+'Invest']],v[I[k+'Plays']])] }))+
+ '<p>相手がゲームに参加した場合だけ、判定直前の評判と投資を照合する。複数の候補が同じ相手を見ていればその人数分を数える。不参加者が投資した場合の予測はできない。正答率では良評を協力者、悪評を非協力者と推定し、0点と不明を除外する。分母が0のときは「—」。</p>')
 }
 $('sources').ontoggle=reputation;$('filter').onchange=reputation;
 function population(){
@@ -821,11 +884,11 @@ function save(name,blob){
 function num(x){return x==null?'':+x.toFixed(9)}
 function exportData(type){
  const configCols=Object.keys(w.p),settings=configCols.map(k=>String(w.p[k]).replaceAll(',','-'));
- const records=[['start','end','group_id','rule','rule_label','baseline','gross_100','net_100','net_diff_100','cost_100','mean_groups','C_bad_known_pct','D_good_known_pct','known_pct',...names,...configCols.map(k=>'param_'+k)]];
+ const records=[['start','end','group_id','rule','rule_label','baseline','gross_100','net_100','net_diff_100','cost_100','mean_groups','C_bad_known_pct','D_good_known_pct','known_pct','acc_signed_pct','always_D_pct','balanced_acc_pct',...names,...configCols.map(k=>'param_'+k)]];
  const row=(a,b,id,r,v,base)=>{
    let E=v[I.exposure],all=r===-1;
    const counts=Array.from(v,num);if(!all)counts[I.cAll]='';
-   records.push([a,b,id,all?'ALL':['N','A','R','B'][r],all?'全体':codes[r],codes[ref()],num(per(v,'gross')),num(net(v)),!all&&base?num(diff(v,base)):'',num(per(v,'cost')),num(E/(b-a+1)),num(ratio(v[I.cNeg]*100,addC(v))),num(ratio(v[I.dPos]*100,addD(v))),num(ratio((addC(v)+addD(v))*100,v[I.pairs])),...counts,...settings]);
+   records.push([a,b,id,all?'ALL':['N','A','R','B'][r],all?'全体':codes[r],codes[ref()],num(per(v,'gross')),num(net(v)),!all&&base?num(diff(v,base)):'',num(per(v,'cost')),num(E/(b-a+1)),num(ratio(v[I.cNeg]*100,addC(v))),num(ratio(v[I.dPos]*100,addD(v))),num(ratio((addC(v)+addD(v))*100,v[I.pairs])),...accuracy(v).map(num),...counts,...settings]);
  };
  if(type==='groups'){
   for(let s of w.byId.values())if(s.v[I.exposure])s.byRule.forEach((v,r)=>{if(v[I.exposure])row(s.from,s.to,s.id,r,v,null)})
