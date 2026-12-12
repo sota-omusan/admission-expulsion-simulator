@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="ja">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0d252e">
 <link rel="icon" href="data:,">
-<title>加入と在籍</title>
+<title>Admission and Expulsion</title>
 <style>
 :root{--paper:#eef2f1;--ink:#132c33;--muted:#536b72;--line:#d4dfdd;--stage:#0d252e;--green:#087766;--blue:#41678e;--aqua:#5fdcc6;--orange:#ff9050;color-scheme:light}
 *{box-sizing:border-box}
@@ -87,81 +87,110 @@ a{color:var(--green)}
 @media(max-width:900px){main{width:min(560px,100%);display:flex;flex-direction:column;align-items:stretch;margin:0 auto 18px;gap:12px}.stage{border-radius:0 0 18px 18px}header{padding:14px 17px 7px}.clock{font-size:13px;gap:9px}#phase:before{margin-right:9px}.side{padding:0 12px;gap:12px}.key{font-size:12px;min-height:41px;padding:0 5px 3px}#guide{gap:14px}#guide span{gap:6px}.controls>*{height:44px}.record{padding:12px 15px 10px}.stats strong{font-size:34px}#range{padding-top:5px}#pay{min-height:245px}.sub{margin-top:12px}.footer{margin-top:-7px}}
 @media(max-width:375px){#guide{gap:9px}.key,.stats span{font-size:11px}.stats span{gap:5px}.coop{padding-left:0}.controls{font-size:12px;gap:4px}.record{padding-inline:10px}nav button{font-size:12px}.controls svg{width:15px}#speed{font-size:12px}.clock{font-size:12px}.circle,.diamond{width:9px;height:9px}.payrow{grid-template-columns:55px 1fr 61px}.payrow strong{font-size:14px}}
 
-.hint{color:#9ed9d1}
+
+#guide{gap:17px}
+#guide span{gap:6px}
+#tracking{min-height:36px;padding:0 3px;white-space:normal}
+#phase{font-weight:500}
 .scale{display:flex;justify-content:space-between;margin:0 73px 0 73px;font-size:11px;line-height:1;color:var(--muted)}
 .scale span{transform:translateX(-50%)}
 .scale span+span{transform:translateX(50%)}
-#tracking{min-height:36px;padding:0 3px}
-@media(max-width:430px){#guide{gap:10px;font-size:11px}}
-@media(max-width:375px){.scale{margin:0 69px 0 63px}#guide{gap:8px;font-size:10px}#guide span{gap:4px}}
+.asof{display:flex;justify-content:space-between;gap:6px;color:var(--muted);font-size:12px;margin-top:16px}
+.stats{margin-top:18px}
+.coop{padding-left:0}
+.invest{padding-left:10px}
+#help dl{grid-template-columns:6.8em 1fr;line-height:1.55}
+#help dt{color:var(--green)}
+#help details summary{cursor:pointer;font-weight:600;padding:8px 0}
+#help details[open] p{margin:6px 0 10px}
+#help table{width:100%;border-collapse:collapse;font-size:13px}
+#help th,#help td{text-align:center;padding:4px 2px;border-bottom:1px solid var(--line)}
+#help th:first-child{text-align:left}
+#help .note{margin:9px 0 15px}
+#help .top{position:sticky;top:-18px;background:white}
+@media(max-width:430px){h1{font-size:17px}.asof{font-size:11px}.clock{font-size:12px}#tracking{font-size:12px}#help{padding:12px 16px 18px}#help dl{grid-template-columns:6.2em 1fr;font-size:13px}#guide{gap:12px;font-size:11px}#help .top{top:-12px}}
+@media(max-width:375px){header{padding-inline:12px}.clock{gap:5px;font-size:11px}#phase:before{margin-right:5px}h1{font-size:15px}.asof{font-size:10px}#tracking{font-size:11px}#guide{gap:8px;font-size:10px}#guide span{gap:3px}.scale{margin:0 69px 0 63px}}
 
 </style>
 </head>
 <body>
 <main>
 <section class="stage" aria-labelledby="title">
-  <header><h1 id="title">加入と在籍</h1>
+  <header><h1 id="title">Group rules</h1>
     <div class="clock"><span id="round"></span><span id="phase"></span></div>
   </header>
-  <svg id="world" viewBox="0 0 660 583" tabindex="0" role="group" aria-label="20集団と無所属の100人。個体を選ぶと追跡。左右キーで選択、Escで解除"></svg>
+  <svg id="world" viewBox="0 0 660 583" tabindex="0" role="group" aria-label="20 groups. Select a player to track them. Arrow keys to switch, Escape to clear."></svg>
   <div class="key">
-    <div id="guide"><span><i class="circle"></i>協力者</span><span><i class="diamond"></i>非協力者</span><span>数字は投資人数</span><span class="hint">選んで追跡</span></div>
-    <button id="tracking" hidden title="追跡を解除"></button>
+    <div id="guide"><span><i class="circle"></i>Cooperator</span><span><i class="diamond"></i>Defector</span><span>Number = investors</span><span class="hint"><b>–</b> No game</span></div>
+    <button id="tracking" hidden title="Stop tracking"></button>
   </div>
 </section>
 <div class="side">
   <div class="controls">
-    <button class="primary" id="play"><svg aria-hidden="true" viewBox="0 0 18 18"><path id="playIcon" d="M4 2 16 9 4 16Z"/></svg><span id="playWord">再生</span></button>
-    <button id="step" aria-label="1段階だけ進める">コマ送り</button>
-    <select id="speed" aria-label="再生速度">
-      <option value="slow">ゆっくり</option><option value="normal" selected>標準</option><option value="fast">早送り</option>
+    <button class="primary" id="play"><svg aria-hidden="true" viewBox="0 0 18 18"><path id="playIcon" d="M4 2 16 9 4 16Z"/></svg><span id="playWord">Play</span></button>
+    <button id="step" aria-label="Step">Step</button>
+    <select id="speed" aria-label="Playback speed">
+      <option value="slow">Slow</option><option value="normal" selected>Normal</option><option value="fast">Fast</option>
     </select>
-    <button id="reset" aria-label="初期配置に戻る" title="初期配置に戻る"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M3.5 4v5h5M4 8.5a7.6 7.6 0 1 1 0 5.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button id="reset" aria-label="Reset" title="Reset"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M3.5 4v5h5M4 8.5a7.6 7.6 0 1 1 0 5.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   </div>
-  <section class="record" aria-label="結果">
-    <nav aria-label="表示する結果"><button id="soc" aria-pressed="true">協力と投資</button><button id="profit" aria-pressed="false">規則別の純利得</button></nav>
+  <section class="record" aria-label="Results">
+    <nav aria-label="Results view"><button id="soc" aria-pressed="true">Players</button><button id="profit" aria-pressed="false">Payoffs</button></nav>
     <div id="people">
+      <div class="asof"><span>100 cooperators at start</span><span id="when"></span></div>
       <div class="stats">
-       <div class="invest"><span>投資した人</span><p><strong id="invest">–</strong>人</p></div>
-       <div class="coop"><span>協力戦略を持つ人</span><p><strong id="coop">100</strong>人</p></div>
+       <div class="coop"><span>Cooperators</span><p><strong id="coop">100</strong></p></div>
+       <div class="invest"><span>Investors</span><p><strong id="invest">–</strong></p></div>
       </div>
-      <svg id="plot" viewBox="0 0 404 191" role="img" aria-label="人数の推移"></svg>
+      <svg id="plot" viewBox="0 0 404 191" role="img" aria-label="Cooperators and investors by round"></svg>
     </div>
     <div hidden id="pay">
-      <div class="sub"><b>許可ルールの適用時点</b><small>各5集団</small></div>
+      <div class="sub"><b>Mean net payoff</b><small>5 groups per rule</small></div>
       <div id="bars"></div><div class="scale" aria-hidden="true"><span>0</span><span id="max"></span></div>
-      <p class="calc">1集団・1回の平均。不成立の回も含む。<br>集団の純利得 ＝ 投資人数 × 0.8</p>
+      <p class="calc">Per group per round, including rounds without a game.</p>
+      <div id="range"></div>
     </div>
-    <div id="range"></div>
   </section>
   <div class="footer">
-    <button class="minor" id="open">前提と操作</button>
-    <button class="minor" id="go">指定回へ <span aria-hidden="true">↗</span></button>
+    <button class="minor" id="open">Model</button>
+    <button class="minor" id="go">Go to round</button>
   </div>
 </div>
 </main>
-<dialog id="help" aria-labelledby="info">
-  <form method="dialog" class="top"><h2 id="info">前提と操作</h2><button aria-label="閉じる">×</button></form>
-  <p>丸かひし形を選ぶと、同じ人を追跡する。コマ送りで離脱、割り当て、所属の決定、投資を順に確認できる。学習は10回ごと。学習中と次の投資まで、グラフは前回の投資時点を示す。早送りは途中の動きを省く。</p>
-  <p>卓の数字は実際の投資人数。「0」は投資した人がいないゲーム。「–」は参加者が2人に満たず、ゲームが成立しなかった卓。集計は投資が終わった回まで。</p>
+<dialog id="help" aria-labelledby="info" lang="en">
+  <form method="dialog" class="top"><h2 id="info">Model</h2><button aria-label="Close">×</button></form>
+  <p>All 100 players start as cooperators in 20 groups of five. Groups keep their rules. Select a player to track them.</p>
+  <table>
+    <thead><tr><th>Groups</th><th>Check entrants</th><th>Check members</th></tr></thead>
+    <tbody id="checks"></tbody>
+  </table>
+  <p class="note">Five groups per rule. Everyone decides whether to join or stay, even in Open groups.</p>
   <dl>
-    <dt>集団</dt><dd>定員5人の20集団。毎回、本人の参加希望と集団の許可で所属が決まる。行ごとに許可ルールを使う時点が違う。</dd>
-    <dt>ゲーム</dt><dd>ゲームに参加した協力者は1を投資し、非協力者は投資しない。投資額の合計を1.8倍して参加者で等分する。</dd>
-    <dt>移動</dt><dd>毎回8%の確率で所属先を離れる。無所属者を空きに無作為に割り当てる。</dd>
-    <dt>学習</dt><dd>10回ごとに、利得の高い人ほど選ばれやすい仕組みで戦略と2つの閾値を模倣する。変異率は0.5%。</dd>
-    <dt>評判</dt><dd>参加者が他の参加者を評価する。投資で＋1、非投資で−1。範囲は−5から5。不明なら0として判断する。私的評判は学習後も引き継ぐ。</dd>
+    <dt>Movement</dt><dd>Each member has an 8% chance of leaving per round. Vacancies are filled at random from the unassigned pool.</dd>
+    <dt>Membership</dt><dd>A person must want to join or stay, and the group must accept them. Both decide at the same time.</dd>
+    <dt>Public goods</dt><dd>A game requires two or more members. Cooperators invest 1, defectors invest 0. Each earns 1.8 times the total divided by group size, minus their own investment.</dd>
+    <dt>Reputation</dt><dd>Players privately score each other. An investment adds 1, no investment subtracts 1. Scores persist after strategy changes.</dd>
+    <dt>Imitation</dt><dd>Every 10 rounds, each person copies one individual’s strategy and two thresholds. Higher payoffs make imitation more likely.</dd>
   </dl>
-  <p>本人は他の候補者につけた平均点で参加希望を決める。集団は他の候補者が本人につけた平均点で許可を決める。それぞれの閾値以上なら認める。</p>
-  <p class="note">初期は全員が協力者。乱数16630002の1試行。<br>行動エラー、認知エラー、ゴシップ、運営費、外部からの補充はすべて0。</p>
-  <a href="./v14.html">第14版を開く</a>
+  <details><summary>Decision rules</summary>
+    <p><b>Participation.</b> A person wants to join or stay if their mean score for the other candidates meets their participation threshold.</p>
+    <p><b>Acceptance.</b> When a check applies, the other candidates’ mean score for that person must meet their mean acceptance threshold. Otherwise, acceptance is automatic.</p>
+    <p>Image scores range from −5 to +5. Unknown reputations count as 0 in both decisions.</p>
+  </details>
+  <details><summary>Parameters</summary>
+    <p>Selection weight = exp(2 × mean payoff over 10 rounds). Role models come from the entire population. Nonplayers earn 0.</p>
+    <p>After imitation, each person has a 0.5% chance of drawing a new strategy and thresholds. Thresholds are uniform integers from −6 to +6, both initially and on mutation.</p>
+    <p>No action or perception errors, gossip, screening costs or population replacement. Seed 16630002.</p>
+    <a href="./v15.html" lang="en">Previous version (Japanese)</a>
+  </details>
 </dialog>
 <dialog id="jump" aria-labelledby="to">
   <form id="jumpForm">
-   <div class="top"><h2 id="to">指定回へ移動</h2><button type="button" id="cancelJump" aria-label="閉じる">×</button></div>
-   <div class="jumpRow"><input type="number" min="1" max="1600000" step="1" id="target" required inputmode="numeric" aria-label="移動先の回"><span>回</span><button class="primary" type="submit">移動</button></div>
+   <div class="top"><h2 id="to">Go to round</h2><button type="button" id="cancelJump" aria-label="Close">×</button></div>
+   <div class="jumpRow"><input type="number" min="1" max="1600000" step="1" id="target" required inputmode="numeric" aria-label="Round number"><button class="primary" type="submit">Go</button></div>
   </form>
 </dialog>
-<noscript>シミュレーターの実行にはJavaScriptが必要です。</noscript>
+<noscript>Enable JavaScript to run this model.</noscript>
 <script>
 /* Admission and expulsion, simulator 13. Decisions use only private information.
    Diagnostics read the true strategy but never change decisions, payoffs, or RNG. */
@@ -583,7 +612,7 @@ const Replay=(()=>{
 const node=typeof module!=='undefined'&&module.exports;
 const {N,M,START:G,I}=node?require('./engine.js'):Simulation;
 const {Observer}=node?require('./flow.js'):Mobility;
-const titles=['判定なし','加入時','在籍中','両方'];
+const titles=['Open','Gate','Review','Dual'];
 const range=n=>Array.from({length:n},(_,i)=>i);
 const ids=range(N),groups=range(G);
 const home=i=>N+i; // The second hundred slots are permanent seats in the unaffiliated area.
@@ -600,13 +629,13 @@ function arrange(previous,target){
     const start=target[i]*M;
     let s=start;
     while(s<start+M&&!free[s])s++;
-    if(s===start+M)throw Error('定員を超えています。');
+    if(s===start+M)throw Error('Group capacity exceeded.');
     free[s]=0;slots[i]=s;
   }
   return slots;
 }
 const speed={learn:550,leave:360,join:560,decide:540,game:620};
-const labels={initial:'初期配置',learn:'学習',leave:'離脱',join:'割り当て',decide:'所属の決定',game:'投資'};
+const labels={initial:'Start',learn:'Imitation',leave:'Movement',join:'Assignment',decide:'Membership',game:'Game'};
 const empty=()=>({t:0,c:N,q:null,net:[null,null,null,null],board:new Int16Array(G).fill(-1)});
 class Record{
   constructor(){
@@ -659,17 +688,18 @@ class Record{
   visibleSeries(f){return this.series.filter(x=>x.t<=f.report.t).slice(-200)}
   detail(i,f){
     const w=this.w;
-    const role=f.traits[i]?'協力者':'非協力者';
-    if(f.phase==='learn')return role+(f.from.traits[i]===f.traits[i]?'のまま':'に変化');
+    const role=f.traits[i]?'Cooperator':'Defector';
+    if(f.phase==='learn')return (f.from.traits[i]===f.traits[i]?'Remains a ':'Now a ')+role.toLowerCase();
     if(f.phase==='initial')return role;
-    if(f.phase==='leave')return w.fresh[i]?(w.prev[i]<0?'無所属':'離脱'):'在籍中';
-    if(f.phase==='join')return w.fresh[i]?'新規の候補者':'在籍中';
-    if(!w.choice[i]&&!w.allow[i])return '希望せず・不許可';
-    if(!w.choice[i])return '参加を希望せず';
-    if(!w.allow[i])return '集団が不許可';
-    if(f.phase==='decide')return w.fresh[i]?'加入':'在籍を継続';
-    if(w.action[i]<0)return '1人のため不成立';
-    return w.action[i]?'投資した':'投資しなかった';
+    if(f.phase==='leave')return w.fresh[i]?(w.prev[i]<0?'Waiting':'Left at random'):'Stayed';
+    if(f.phase==='join')return w.fresh[i]?'Entry candidate':'Member';
+    const fresh=w.fresh[i];
+    if(!w.choice[i]&&!w.allow[i])return fresh?'Declined and rejected':'Quit and expelled';
+    if(!w.choice[i])return fresh?'Declined entry':'Quit';
+    if(!w.allow[i])return fresh?'Rejected':'Expelled';
+    if(f.phase==='decide')return fresh?'Joined':'Stayed';
+    if(w.action[i]<0)return 'Alone, no game';
+    return w.action[i]?'Invested':'Did not invest';
   }
 }
 return {Record,groups,ids,titles,speed,labels,home};
@@ -694,12 +724,12 @@ function backdrop(){
   for(let r=0;r<4;r++){
     const y=centers[r*5].y;
     if(r)s+='<path d="M19 '+(y-55)+'H641" stroke="#203e46" stroke-width="1"/>';
-    s+=text(49,y,titles[r],'#c5d9dc',r===0?16:17);
+    s+=text(48,y,titles[r],'#d0e1e2',19,'middle',600);
   }
   for(const {x,y} of centers)s+=circle(x,y,36.5,'none','#305058',1.2)+circle(x,y,23.8,'#17363f');
   for(let i=0;i<100;i++)s+=circle(coords[i].x,coords[i].y,2.4,'#5b747a');
   s+='<rect x="15" y="448" width="630" height="120" rx="15" fill="#17363f"/>';
-  s+=text(51,508,'無所属','#c5d9dc',16);return s;
+  s+=text(48,508,'Pool','#c5d9dc',19,'middle',600);return s;
 }
 const base=backdrop();
 function glyph(r,c,opacity){
@@ -737,8 +767,8 @@ function positions(f,t,focus){
     const invests=f.phase==='game'&&here&&f.traits[i]&&f.report.board[Math.floor(f.slots[i]/5)]>0;
     const r=(a.r+(b.r-a.r)*u)*(1+(changed ? .27 : invests ? .13 : 0)*bend);
     locations.push({x,y,r});
-    if(dist>0&&t>0&&t<1){
-      paths+='<path d="M'+a.x+' '+a.y+'L'+x.toFixed(2)+' '+y.toFixed(2)+'" stroke="'+(tracked?cream:'#c0e2e4')+'" opacity="'+(tracked ? .95 : focus<0 ? .20 : .045)+'" stroke-width="'+(tracked?3.3:1.25)+'" stroke-linecap="round"/>';
+    if(tracked&&dist>0&&t>0&&t<1){
+      paths+='<path d="M'+a.x+' '+a.y+'L'+x.toFixed(2)+' '+y.toFixed(2)+'" stroke="'+cream+'" opacity=".95" stroke-width="3.3" stroke-linecap="round"/>';
     }
     let mark='<g data-i="'+i+'" transform="translate('+x.toFixed(2)+' '+y.toFixed(2)+')" opacity="'+(tracked ? 1 : focus>=0 ? .38 : here ? 1 : .87)+'">';
     mark+=circle(0,0,r+3,'transparent');
@@ -750,7 +780,7 @@ function positions(f,t,focus){
   }
   return {body:paths+people+moving+selected,locations};
 }
-const fmt=n=>n.toLocaleString('ja-JP');
+const fmt=n=>n.toLocaleString('en-US');
 function plot(series){
   const left=36,right=391,top=16,bottom=158;
   const start=series[0]?.t||1,end=series.at(-1)?.t||0;
@@ -793,9 +823,12 @@ const {Record,labels,speed,titles}=Replay,{base,positions,tableMarks,plot,fmt}=P
 const board=$('world'),motion=matchMedia('(prefers-reduced-motion: reduce)');
 board.innerHTML=base+'<g id="marks"></g><g id="dots"></g>';
 const marks=$('marks'),dots=$('dots');
+$('checks').innerHTML=titles.map((name,id)=>'<tr><th scope="row">'+name+'</th><td>'+(id&1?'Yes':'No')+'</td><td>'+(id&2?'Yes':'No')+'</td></tr>').join('');
 let record=new Record(),focus=-1,profit=false,places=[],f,queue=[],frac=1;
 let playing=false,single=false,skipTarget=0,raf=0,last=0,credit=0,rendered=null;
 function report(){
+  const n=f.report.t;
+  $('when').textContent=n?'Round '+fmt(n)+' · pre-update':'Before play';
   if(rendered===f.report)return;
   const x=f.report,series=record.visibleSeries(f);
   rendered=x;
@@ -810,16 +843,20 @@ function report(){
   }else{
     $('invest').textContent=x.q??'–';$('coop').textContent=x.c;
     $('plot').innerHTML=plot(series);
-    $('plot').setAttribute('aria-label',x.t?'第'+x.t+'回、協力者'+x.c+'人のうち投資'+x.q+'人':'投資前の初期配置');
+    $('plot').setAttribute('aria-label',x.t?'Round '+x.t+', '+x.q+' investors among '+x.c+' cooperators':'Initial population');
   }
-  const lo=profit?1:series[0]?.t||1;
-  $('range').textContent=!x.t?'初期配置':lo===x.t?'第'+fmt(x.t)+'回':'第'+fmt(lo)+'回から第'+fmt(x.t)+'回まで';
+  if(profit)$('range').textContent=!x.t?'Before play':x.t===1?'Round 1':'Rounds 1–'+fmt(x.t);
 }
 function label(){
   $('guide').hidden=focus!==-1;$('tracking').hidden=focus===-1;
   if(focus!==-1){
-    const s=f.slots[focus],group=s<100?'集団'+(1+Math.floor(s/5)):'無所属';
-    $('tracking').textContent='個人'+(focus+1)+'　'+group+'　'+record.detail(focus,f);
+    const s=f.slots[focus],prior=f.from?.slots[focus]??s;
+    const g='Group '+(1+Math.floor(s/5));
+    let place=s<100?g:'Pool',action=record.detail(focus,f);
+    if(f.phase==='join'&&record.w.fresh[focus]){place='Candidate for '+g;action=''}
+    const moving=frac<1&&!motion.matches&&prior!==s;
+    if(moving)place=s<100?'Moving to '+g:'Moving';
+    $('tracking').textContent=['#'+(focus+1),place,moving?'':action].filter(Boolean).join(' · ');
   }
 }
 function draw(force=false){
@@ -827,16 +864,17 @@ function draw(force=false){
   marks.innerHTML=tableMarks(f,t);
   const p=positions(f,t,focus);dots.innerHTML=p.body;places=p.locations;
   if(force){
-    $('round').textContent='第'+fmt(f.t)+'回';
-    $('phase').textContent=skipTarget?'計算中':labels[f.phase];
-    board.setAttribute('aria-label','第'+f.t+'回 '+labels[f.phase]+'。左右キーで追跡、Escで解除');
-    report();label();
+    $('round').textContent=f.t?'Round '+fmt(f.t):'';
+    $('phase').textContent=skipTarget?'Seeking':labels[f.phase];
+    board.setAttribute('aria-label','Round '+f.t+', '+labels[f.phase]+'. Arrow keys to track, Escape to clear.');
+    report();
   }
+  if(force||focus!==-1)label();
 }
 function controls(){
   const busy=!!skipTarget,on=playing||busy||single;
   $('playIcon').setAttribute('d',on?'M4 2H8V16H4ZM11 2H15V16H11Z':'M4 2 16 9 4 16Z');
-  $('playWord').textContent=busy?'停止':on?'一時停止':'再生';
+  $('playWord').textContent=busy?'Stop':on?'Pause':'Play';
   $('play').setAttribute('aria-pressed',String(on));
   $('step').disabled=busy;$('speed').disabled=busy;
 }
