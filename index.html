@@ -2,205 +2,105 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#102f36">
-<title>加入と在籍のシミュレータ ｜ 集団の選別と協力</title>
+<meta name="theme-color" content="#101d25"><meta name="color-scheme" content="dark">
+<title>加入と在籍 ｜ 集団の選別と協力</title>
 <style>
-:root{color-scheme:light;--ink:#112f36;--sub:#536e74;--bg:#f0f4f3;--line:#dae4e2;--teal:#007967;--light:#e7f6f1;--rust:#b84c1c;--shade:#f6f9f8;--radius:17px}
-*{box-sizing:border-box}
-body{margin:0;color:var(--ink);background:var(--bg);font:14px/1.6 -apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic UI",Meiryo,system-ui,sans-serif;font-variant-numeric:tabular-nums;-webkit-text-size-adjust:100%}
-h1,h2,h3,p{margin:0}h1{font-size:17px;letter-spacing:.025em;line-height:1.45}h2{font-size:17px;letter-spacing:.03em}h3{font-size:14px;margin:20px 0 8px}
-header{background:white;border-bottom:1px solid var(--line)}
-.wrap{width:min(1320px,96%);margin:auto}
-.bar,.actions,.toolbar,.set,.run,.meta,.heading,.chartline,.boardfoot,.measure,.dialogTop,.round,footer,#progress{display:flex;align-items:center;gap:10px}
-.bar{padding:15px 0;gap:12px}.title small{display:block;color:var(--sub);font:650 10px/1.45 -apple-system,system-ui,sans-serif;letter-spacing:.16em}
-.push{margin-left:auto}
-button,input,select{color:inherit;font:inherit;max-width:100%;min-width:0;font-size:13px;line-height:1.4;min-height:38px;border-radius:9px;background:#fff;border:1px solid #c9d8d6;padding:7px 12px;vertical-align:middle}
-button,select,summary{cursor:pointer;font-weight:600}
-button{display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;transition:background .14s}
-button:hover:not(:disabled),select:hover{background:#f2f8f5;border-color:#9ab2ae}
-button:disabled{opacity:.42;cursor:default}
-button svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-:focus-visible{outline:3px solid #27a98c;outline-offset:2px}
-button.solid{background:var(--teal);border-color:var(--teal);color:white;padding:8px 19px}
-button.solid:hover:not(:disabled){background:#005e51}
-.light,.text{background:transparent;border:0}.text,a{color:var(--teal)}.text{font-size:12px;padding:4px 7px;min-height:30px}
-.light b{border-radius:100%;border:1.5px solid;width:17px;line-height:15px}
-.controls{padding:18px 1px 10px}
-.toolbar,.heading,.meta,.chartline,.round,.boardfoot,.measure,footer,.dialogTop{justify-content:space-between}
-.meta,.units,footer,#span,.heading label,#ytitle,#mode{font-size:12px;color:var(--sub)}
-.meta{margin-top:4px;gap:6px}
-.set,.run{gap:6px}.run select{font-size:12px}
-#preset{min-width:216px}
-#progress{margin-top:7px;padding:9px 14px;background:white;border-radius:10px}
-progress{flex:1;min-width:40px;accent-color:var(--teal)}
-[hidden]{display:none!important}
-#notice:not(:empty){background:#fff4d9;padding:10px 16px;margin-bottom:13px;border-radius:10px;font-size:13px}
-.grid{display:grid;grid-template-columns:1.04fr 1fr;gap:16px;align-items:stretch}
-.panel{border-radius:var(--radius);padding:21px 23px;background:white;box-shadow:0 2px 4px #052f3510,0 0 0 1px #153a3a08;min-width:0}
-.stage{background:linear-gradient(125deg,#143b42,#09252f);color:#f1fbfd;display:flex;flex-direction:column}
-#gen,.key,.boardfoot{font-size:12px;color:#bed3d6}
-.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:14px 0 17px}
-.stats span{color:#c6dbde;font-size:12px;white-space:nowrap}
-.stats strong{display:block;font:600 clamp(22px,2vw,30px)/1.3 -apple-system,system-ui,sans-serif;letter-spacing:-.03em}
-.stats small{font-size:12px;font-weight:500;color:#bed3d6;margin-left:4px;letter-spacing:0}
-.stats>div:first-child strong{color:#75e6cf}
-#board{display:grid;gap:7px;grid-template-columns:repeat(5,minmax(0,1fr));flex:1}
-#board button{padding:6px 7px 8px;background:#ffffff09;border:1px solid #ffffff21;position:relative;display:flex;flex-direction:column;gap:7px;min-height:52px}
-#board button:hover{background:#ffffff19;border-color:var(--accent)}
-#board .id{display:flex;justify-content:space-between;align-items:center;line-height:1.2;width:100%;font-size:11px;color:#c7dcdf;font-weight:500}
-.id b{color:white;font-size:12px;font-weight:550}
-.id em{font-style:normal;border-left:3px solid var(--accent);padding-left:5px}
-.people{display:flex;justify-content:space-evenly;align-items:center;width:100%;height:14px;gap:1px}
-.dot{width:11px;height:11px;display:inline-block;border-radius:50%;color:#6fe2c9;background:currentColor;vertical-align:middle;position:relative;flex-shrink:0}
-.dot.d{border-radius:2px;transform:rotate(45deg) scale(.83);color:#ffaf74}
-.dot.off{background:transparent;border:1.3px solid;opacity:.7}
-.dot.act:after{content:"";display:block;position:absolute;background:#0f363b;inset:31%;border-radius:50%}
-.dot.empty{background:#ffffff1a;width:6px;height:6px;margin:2.5px}
-.key,#legend{display:flex;flex-wrap:wrap;align-items:center;gap:5px 15px;font-size:11px}
-.key span{display:inline-flex;align-items:center;gap:5px}.key{margin:15px 0 11px}.key span:last-child{margin-left:auto}
-.boardfoot{border-top:1px solid #ffffff26;padding-top:9px;margin-top:auto;font-size:11px}
-.boardfoot button{border:0;padding:2px 0;background:none;color:#87ead4;min-height:25px;font-size:12px}
-.boardfoot button:hover:not(:disabled){background:none;text-decoration:underline}
-.graph{display:flex;flex-direction:column}
-.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;padding:4px;border-radius:11px;background:#eef3f2;margin:15px 0 13px}
-.tabs button{padding:5px 0;border:0;min-height:32px;background:none;color:var(--sub)}
-.tabs button[aria-pressed=true]{color:var(--teal);background:white;box-shadow:0 1px 4px #0d333520}
-.chartline select,.heading select{font-size:12px;padding:5px 8px;min-height:32px;border-radius:8px;color:var(--ink)}
-#plot{position:relative;flex:1;min-height:192px;margin:7px 0}
-#chart{position:absolute;width:100%;height:100%;touch-action:pan-y}
-#tip{position:absolute;z-index:1;pointer-events:none;font-size:11px;background:#112e36f5;color:white;padding:8px 11px;border-radius:9px;line-height:1.8}
-#legend{font-size:12px;min-height:22px;gap:4px 14px}
-.tag,.legendItem{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
-.swatch{display:inline-block;height:10px;width:10px;border-radius:3px;vertical-align:middle}
-#chartNote,.explain,.note{font-size:12px;color:var(--sub);line-height:1.75;border-radius:10px;background:var(--shade);padding:10px 13px;margin-top:12px}
-.measure{padding:22px 1px 10px;flex-wrap:wrap;gap:3px}.measure h2{font-size:14px}.measure span{margin-left:8px;color:var(--sub);font-weight:500;font-size:13px}
-.tablePanel{margin-bottom:16px}.units{margin:5px 0 10px}
-.scroll{max-width:100%;overflow-x:auto}
-table{font-size:13px;width:100%;border-spacing:0;white-space:nowrap;text-align:right}
-th,td{padding:10px 12px;border-bottom:1px solid #e6eeed}
-th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:white;z-index:1}
-thead th,thead th:first-child{font-size:12px;color:var(--sub);font-weight:500;background:#f3f7f6}
-th{font-weight:600}td small{color:var(--sub);font-size:11px}
-tr:last-child td,tr:last-child th{border-bottom:0}
-.net{font-weight:700}.plus{color:var(--teal)}.minus{color:var(--rust)}.dim{color:#718589}
-tr.base td,tr.base th{background:#f3faf8}
-td .spark{display:inline-block;min-width:44px;width:6vw;max-width:92px;height:7px;margin-right:9px;border-radius:2px;background:#ebf0ef;vertical-align:middle;text-align:left}
-.spark i{display:block;height:100%;border-radius:2px}
-.explain{background:var(--light);color:#185c51;font-size:13px}
-details{border-top:1px solid var(--line);margin-top:15px;padding:12px 0 0}
-summary{font-size:13px;color:#2d6267}details p,.prose p{font-size:13px;line-height:1.85;margin:10px 0;color:#496268}
-#rates{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:16px 0}
-#rates div{padding:11px 14px;border:1px solid var(--line);border-radius:10px}
-#rates strong{display:block;font-size:23px;font-weight:600}
-#rates small,#rates span{color:var(--sub);font-size:12px}
-#judgments p{margin-top:12px;font-size:13px}
-footer{gap:6px 18px;padding:4px 0 28px;flex-wrap:wrap}
-dialog{border:0;color:var(--ink);margin:auto;padding:0;border-radius:18px;box-shadow:0 12px 64px #0b28392b;width:min(730px,96vw);max-width:96vw;max-height:91dvh}
-dialog::backdrop{background:#0a282fb0;backdrop-filter:blur(3px)}
-.dialogTop{padding:14px 22px 12px;position:sticky;top:0;background:white;border-bottom:1px solid var(--line);z-index:2}
-#close{font-size:22px;padding:2px 8px;min-height:30px}
-#content{padding:6px 22px 23px}
-#content h3{font-size:15px}#content table{font-size:12px}#content td,#content th{padding:8px}
-.fields{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 16px}
-.fields label,.box{display:flex;flex-direction:column;font-size:12px;gap:4px;min-width:0}
-.fields input,.fields select{width:100%;font-size:14px;padding:7px}
-.fields.mix{grid-template-columns:repeat(4,1fr)}
-.btns{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:12px 0}.btns button{white-space:normal}
-.apply{position:sticky;bottom:0;background:white;border-top:1px solid var(--line);margin:18px 0 -15px;padding:12px 0;display:flex;align-items:center;justify-content:space-between;gap:8px}
-#invalid{color:#b1451c;font-size:13px}
-@media(max-width:1090px){
- .panel{padding:16px}.grid{gap:12px}#board{gap:5px}#board button{padding:6px 5px}.dot{width:9px;height:9px}.id b,#board .id{font-size:10px}.key{gap:5px 9px}#plot{min-height:165px}
- .stats span{font-size:11px}.stats small{font-size:11px}.key span:last-child{margin:0}
-}
-@media(max-width:900px){
- .wrap{width:min(96%,720px)}.grid{grid-template-columns:1fr}.toolbar{flex-wrap:wrap}.set,.run{width:100%}.set select{flex:1}.run button{flex:1}.run #restart{flex:none}
- .dot{width:12px;height:12px}#board button{padding:8px}.id b,#board .id{font-size:12px}#plot{min-height:230px}#rates{grid-template-columns:1fr 1fr}
- .stats strong{font-size:26px}.key span:last-child{margin-left:auto}
-}
-@media(max-width:580px){
- .wrap{width:calc(100% - 22px)}.bar{gap:8px;padding:11px 0}.brand{width:29px;height:29px}.title small{font-size:8px}h1{font-size:14px}h2{font-size:15px}
- .actions{gap:3px}.actions .light span{display:none}.actions button{padding:5px;min-height:32px;font-size:12px}.actions svg{width:14px}
- .controls{padding:12px 0 8px}.toolbar{gap:8px}.run{gap:4px}.run button,.run select,.run .solid{font-size:12px;padding:6px 5px;gap:3px}
- #speed{width:71px}.run svg{width:13px}.meta{font-size:10px}.text{font-size:11px;padding:4px}#preset{min-width:0}
- .panel{padding:14px 12px;border-radius:13px}.stats{gap:4px}.stats span{font-size:10px}.stats strong{font-size:22px}.stats small{font-size:10px;margin-left:2px}
- #board{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}#board button{padding:5px;min-height:45px;gap:4px}
- #board .id,.id b{font-size:10px}.dot{width:9px;height:9px}.key{font-size:10px;gap:5px 9px}.key span:last-child{margin:0}.boardfoot,#gen,.boardfoot button{font-size:11px}
- .tabs button{font-size:12px}.chartline select,.heading select{font-size:12px;max-width:148px}.heading{gap:4px;flex-wrap:wrap}.heading label,#ytitle,#span,#legend{font-size:11px}
- #plot{min-height:182px}#legend{gap:5px 9px}.legendItem{gap:4px}.swatch{width:8px;height:8px}
- .measure{padding-top:15px}.measure h2{font-size:13px}.measure span{font-size:11px;margin-left:3px}td,th{padding:9px 7px;font-size:12px}
- #rates{gap:6px}#rates div{padding:8px}#rates span,#rates small{font-size:11px}#rates strong{font-size:20px}
- .fields,.fields.mix{grid-template-columns:repeat(2,1fr);gap:9px}#content{padding:2px 13px 19px}.dialogTop{padding:12px}
- #ref{max-width:110px}#gain{font-size:12px}#progress{flex-wrap:wrap}#progress span{width:100%;font-size:12px}
-}
-@media(max-width:360px){.dot{width:7px;height:7px}#board button{padding:4px}#board .id,.id b{font-size:9px}.id em{padding-left:2px}.stats span{font-size:9px}.run button,.run .solid{font-size:11px;padding:4px}.run svg{display:none}#restart svg{display:inline}.actions svg{display:none}}
-.swipe{display:none}@media(max-width:1120px){.swipe{display:inline}}@media(max-width:580px){td .spark{display:none}.meta{align-items:center}.text#longrun{padding:2px}.meta span{min-width:0}.stage #board .id b{font-size:10px}}
+:root{--paper:#0e1b23;--card:#152630;--lift:#1e3340;--line:#2b404c;--muted:#9fb2be;--ink:#f5f8fb;--green:#72e6c6;--orange:#ffae84;--soft:#c3d0d7;--radius:17px;font:14px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","Hiragino Sans","Yu Gothic UI",Meiryo,sans-serif;font-variant-numeric:tabular-nums;color:var(--ink);background:var(--paper);color-scheme:dark}
+*{box-sizing:border-box}body,h1,h2,h3,p{margin:0}[hidden]{display:none!important}button,input,select{font:inherit;font-size:13px;font-variant-numeric:tabular-nums;border:1px solid transparent;background:transparent;color:inherit;min-width:0;border-radius:8px;min-height:36px}button,select,summary{cursor:pointer}button{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:5px 10px;white-space:nowrap;transition:background .18s,color .18s}button:hover:not(:disabled),select:hover{background:var(--lift);color:var(--ink)}button:disabled,select:disabled{opacity:.38;cursor:default}button:focus-visible,select:focus-visible,summary:focus-visible,canvas:focus-visible{outline:2px solid var(--green);outline-offset:2px}select,input{padding:6px 9px;background:var(--paper);border-color:var(--line)}option{color:var(--ink);background:var(--card)}a,.text,button.text:hover,.plus,.incoming{color:var(--green)}.minus,.outgoing{color:var(--orange)}.push{margin-left:auto}button svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.wrap{width:min(94%,1430px);margin:auto}header{border-bottom:1px solid #243741}.bar,.brand,.actions,nav,.heading,.tabs,.seg,.footline,.run,.jump,#stats,.controls,.measure,.measure>div,#progress,footer,.dialogTop,.apply,.btns{display:flex;align-items:center}.bar{height:68px;gap:46px}.brand{gap:12px;flex:none}.brand svg{color:var(--green);width:30px}.brand h1{font-size:18px;font-weight:650;letter-spacing:.055em}.actions{margin-left:auto;gap:3px}.actions button,.run button:not(.solid){min-width:36px;padding:6px;color:var(--soft)}#preset{background-color:var(--card);margin-right:6px;max-width:200px;padding-inline:12px}
+nav,.tabs{height:100%;gap:23px}nav button,.tabs button{height:100%;padding:0 5px;color:var(--muted);font-weight:550;border-radius:0;position:relative;font-size:14px}nav button[aria-pressed=true],.tabs button[aria-pressed=true]{color:var(--ink)}nav button[aria-pressed=true]:after,.tabs button[aria-pressed=true]:after{content:"";position:absolute;height:2px;background:var(--green);left:1px;right:1px;bottom:-1px}
+.controls{padding:26px 3px;gap:clamp(17px,2.5vw,42px)}.clock{flex:none;min-width:105px;color:var(--muted);font-size:12px;line-height:1.2}.clock strong{font-size:clamp(27px,2.7vw,38px);font-weight:550;letter-spacing:-.035em;color:var(--ink);margin-right:3px}.clock>span{display:block;margin-top:5px}.run{gap:5px}.solid,button.solid:hover:not(:disabled){background:var(--green);color:#0a2e2b;font-weight:650}.solid:hover{filter:brightness(1.09)}#play{border-radius:50%;height:48px;width:48px;padding:0;flex:none}#play svg{height:24px;width:24px}.jump{gap:1px;margin-left:5px}.jump button{font-size:14px}.jump button+button{margin-left:2px}#speed{border-color:transparent;padding-left:5px;color:var(--soft)}#stats{gap:clamp(18px,3vw,50px);margin-left:auto;justify-content:space-between;text-align:right}#stats span,.ruler small,.clock span,#rates span{color:var(--muted);font-size:12px}#stats strong,.ruler strong,#rates strong{display:block;font-size:26px;font-weight:520;line-height:1.2;margin-top:5px}small{font-size:12px;color:var(--muted);font-weight:450}#stats small,.ruler small{margin-left:5px}#progress,#notice:not(:empty){gap:12px;padding:0 6px 15px;color:var(--green)}progress{flex:1;accent-color:var(--green)}
+.grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(408px,1fr);gap:19px;align-items:start;margin-bottom:22px;--panelH:clamp(510px,calc(100svh - 214px),724px)}.panel{background:var(--card);border-radius:var(--radius);min-width:0;border:1px solid #233946;padding:0 clamp(16px,1.7vw,27px)}.graph,.stage{display:flex;flex-direction:column}.stage{min-height:var(--panelH)}.graph{height:var(--panelH);position:sticky;top:12px}.heading,.footline,.measure,.dialogTop{justify-content:space-between;gap:12px}.stage .heading{padding-top:19px}h2{font-size:17px;letter-spacing:.03em;font-weight:600}.seg{padding:3px;border-radius:10px;background:var(--paper);gap:1px}.seg button{font-size:12px;color:var(--muted);min-height:29px;padding:4px 13px;border-radius:7px}.seg button[aria-pressed=true]{background:#304652;color:white}
+#key,.unit{display:flex;gap:16px;font-size:12px;color:var(--muted);align-items:center}#key{padding:17px 0 13px}#key span,.tag,.legendItem{display:inline-flex;align-items:center;gap:7px}#key i{display:inline-block;height:14px;width:7px;background:var(--soft);border-radius:2.4px}#key .low{height:7px;align-self:flex-end;margin-bottom:3px}#key .hollow{border:1.3px solid var(--soft);background:none}#key .up{background:var(--green)}#key .down{background:var(--orange);height:4px}
+#board{flex:1;display:flex;flex-direction:column;border-bottom:1px solid var(--line)}.cohort{display:grid;grid-template-columns:clamp(97px,8.4vw,132px) minmax(0,1fr);gap:8px;align-items:stretch;border-top:1px solid var(--line);padding:clamp(6px,1vh,12px) 0;flex:1;transition:opacity .2s}.cohort.none{flex:0}.swatch{background:var(--accent);height:9px;width:9px;border-radius:2.5px;display:inline-block}.ruler{display:flex;flex-direction:column;justify-content:center}.ruler .tag{font-size:13px;font-weight:550}.ruler strong{margin-left:16px;font-size:24px}.ruler b{font-size:16px;font-weight:550}.cells{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;align-items:stretch}.cells button{padding:6px 2px 4px;display:flex;flex-direction:column;justify-content:center;min-height:74px;gap:7px;border-radius:9px}.cells button:hover{box-shadow:inset 0 0 0 1px var(--accent)}.figures{display:flex;justify-content:center;align-items:flex-end;gap:5%;width:100%;height:clamp(36px,5.3vh,61px);max-width:102px}.figures i{width:12%;height:100%;border-radius:3.5px;color:var(--accent);background:currentColor}.figures .def,.figures .remain{color:#98adb9}.figures .zero,.figures .remain{height:37%}.figures .off,.figures .idle{background:none;border:1.5px solid currentColor;opacity:.75}.figures .off{height:74%}.figures .absent,.figures .out{height:3px;color:#465b65}.figures .arrive{color:var(--green)}.cellNum{display:flex;gap:6px;justify-content:center;font-size:14px;color:var(--soft);line-height:1.25;min-height:18px}.cellNum b{font-weight:500;font-size:13px}.emptyRow{margin:auto;color:var(--muted)}.footline{min-height:57px;font-size:12px;color:var(--muted)}.footline b{font-size:14px;font-weight:550}.footline button{padding-inline:2px;color:var(--soft)}.footline button span{font-size:17px}.cohort.none .ruler{flex-direction:row;align-items:center;justify-content:flex-start}.cohort.none strong{display:none}
+#board[data-focus="0"] .cohort:not([data-row="0"]),#board[data-focus="1"] .cohort:not([data-row="1"]),#board[data-focus="2"] .cohort:not([data-row="2"]),#board[data-focus="3"] .cohort:not([data-row="3"]){opacity:.36}
+.graph .tabs{height:58px;border-bottom:1px solid var(--line);justify-content:space-between;gap:4px}.graph .tabs button{font-size:14px}.chartline{padding-top:17px}.chartline select{font-weight:520}#view{font-size:15px;background:transparent;color:var(--ink);border-color:transparent;margin-left:-7px;padding-left:3px;max-width:67%}#grain{background-color:var(--lift);padding:4px 6px;min-height:33px;color:var(--soft);font-size:12px}.unit{justify-content:space-between;font-size:11px;padding-top:8px}
+#plot{flex:1;position:relative;min-height:120px;margin:6px 0 12px}canvas{position:absolute;width:100%;height:100%;inset:0;cursor:crosshair}#tip{position:absolute;padding:9px 13px;line-height:1.8;border-radius:9px;border:1px solid var(--line);background:#08161ef5;pointer-events:none;font-size:12px;box-shadow:0 10px 26px #0003}#legend{display:grid;grid-template-columns:1fr 1fr;gap:9px 23px;min-height:50px}.legendItem{gap:8px;font-size:12px;color:var(--soft)}.legendItem svg{width:21px;flex:none}.legendItem b{margin-left:auto;color:var(--ink);font-size:15px;font-weight:540}.legendItem span{line-height:1.25}
+#minis{display:grid;grid-template-columns:1fr 1fr;gap:24px;border-top:1px solid var(--line);padding:17px 0;margin-top:20px}#minis button{gap:7px;justify-content:space-between;padding:3px 0;font-size:12px;text-align:left;color:var(--muted)}#minis strong{display:block;color:var(--ink);font-weight:520;font-size:24px;line-height:1.3;margin-top:4px}#minis small{font-size:14px;padding-left:3px}#minis svg{width:42%;height:40px;align-self:flex-end}
+.measure{padding:2px 0 17px;flex-wrap:wrap}.measure>div+div{gap:8px;color:var(--muted);font-size:12px}.measure .tabs{height:45px}.measure button{padding:4px}.data{padding-block:25px}.data>.heading{padding-bottom:10px}.data label,.units,.note,.explain,.prose p,#setup,footer,#content p,details p,.data p,.data .dim{font-size:13px;color:var(--muted);line-height:1.85}.data p,.explain,.units,.prose p,#setup,footer,#content p,details p{margin:12px 0}.data b,.prose b{color:var(--ink)}.data b.plus{color:var(--green)}.data b.minus{color:var(--orange)}.scroll{overflow:auto;margin:14px 0 18px}table{width:100%;border-collapse:separate;border-spacing:0;font-size:13px;white-space:nowrap;text-align:right}th,td{padding:13px 11px;border-bottom:1px solid var(--line);font-weight:450}th{text-align:right;color:var(--soft)}thead th{font-size:12px;color:var(--muted);background:var(--lift)}tr th:first-child{text-align:left;position:sticky;left:0;background:var(--card);z-index:1}thead tr th:first-child{background:var(--lift)}tr:hover td,tr.base td{background:#ffffff04}td small{margin-left:5px}.spark{width:45px;height:5px;display:inline-block;margin-right:10px}.spark i{display:block;height:100%;border-radius:5px}#rates{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;padding:12px 0 21px}#rates strong{margin:5px 0}details{border-top:1px solid var(--line);margin-top:10px}summary{padding:15px 0;color:var(--soft)}details[open] summary{color:var(--green)}h3{font-size:15px;margin:22px 0 10px}footer{gap:20px;flex-wrap:wrap}a{text-underline-offset:3px}
+dialog{background:var(--card);color:var(--ink);padding:0;border:1px solid #365060;border-radius:17px;max-height:88svh;width:min(880px,95vw);box-shadow:0 26px 95px #0005}dialog::backdrop{background:#020f17ac;backdrop-filter:blur(5px)}body:has(dialog[open]){overflow:hidden}.dialogTop,.apply{background:var(--card);position:sticky;top:0;z-index:5;padding:15px 24px;border-bottom:1px solid var(--line)}#close{font-size:24px;line-height:1;color:var(--muted)}#content{padding:0 25px 22px}#content th,#content td{font-size:12px;padding:9px}.fields{display:grid;grid-template-columns:repeat(3,1fr);gap:12px 16px}.fields label{display:flex;flex-direction:column;gap:6px;color:var(--soft);font-size:12px;min-width:0}.fields input,.fields select{width:100%;font-size:14px}.fields.mix{grid-template-columns:repeat(4,1fr)}.btns{gap:8px;flex-wrap:wrap;margin:12px 0}.btns button,#progress button{border-color:#435865}.apply{justify-content:space-between;bottom:0;top:auto;border-bottom:0;border-top:1px solid var(--line);margin:17px 0 -19px;padding:14px 0}#invalid{color:var(--orange)}
+@media(min-width:1001px) and (max-width:1190px){.wrap{width:96%}.grid{gap:12px;grid-template-columns:minmax(0,1.34fr) minmax(385px,1fr)}.cohort{grid-template-columns:94px minmax(0,1fr);gap:1px}.cells{gap:1px}.ruler .tag{font-size:12px}.controls{gap:16px}#stats{gap:22px}.ruler strong{margin-left:8px}.ruler b{font-size:14px}}
+@media(min-width:1001px) and (max-height:770px){.bar{height:56px}.controls{padding:15px 0}.grid{--panelH:clamp(494px,calc(100svh - 168px),610px)}.stage .heading{padding-top:11px}#key{padding:10px 0}.footline{min-height:44px}.graph .tabs{height:48px}#minis{padding:10px 0;margin-top:12px}.chartline{padding-top:10px}}
+@media(max-width:1000px){.wrap{width:min(94%,750px)}.grid{grid-template-columns:1fr;gap:16px}.bar{gap:24px;height:60px}.controls{flex-wrap:wrap;gap:14px;padding:17px 0}.run{margin-left:auto}#stats{width:100%;text-align:left;padding:12px 0 0;border-top:1px solid var(--line)}.stage{min-height:495px}.graph{height:535px;position:static}.cells button{min-height:64px}.figures{height:34px}.cohort{padding:5px 0}.measure .tabs{gap:14px}.fields,.fields.mix{grid-template-columns:repeat(2,minmax(0,1fr))}.brand{gap:7px}#preset{max-width:156px}#rates{grid-template-columns:1fr 1fr}.stage .heading{padding-top:14px}.chartline{padding-top:12px}#minis{padding:11px 0;margin-top:15px}.ruler strong{font-size:20px}}
+@media(max-width:670px){.bar{flex-wrap:wrap;height:auto;padding:10px 0 5px;gap:6px 10px}.brand svg{width:24px}.brand h1{font-size:16px}.actions{gap:0;display:contents}.bar nav{margin-left:auto;gap:12px;height:37px}.actions button{min-width:32px;padding:5px}#preset{order:3;width:100%;max-width:none;flex:1 0 100%;margin:1px 0 4px;min-height:33px;font-size:12px}.controls{gap:10px;padding:11px 0 13px}.clock{min-width:auto;display:flex;gap:12px;align-items:center}.clock>span{margin-top:0}.clock strong{font-size:26px}.run{width:100%;justify-content:space-between;gap:2px}.run #play{width:39px;height:39px}.jump{margin-left:0}.jump button{font-size:12px}.jump button+button{margin:0}#speed{width:78px;font-size:12px;padding:1px}#stats{gap:3px;padding-top:10px}#stats span,.ruler small,.clock span,#rates span{font-size:11px}#stats strong{font-size:21px;margin-top:3px}#stats small{font-size:10px;margin-left:3px}.grid{gap:12px}.panel{padding-inline:12px;border-radius:13px}.stage{min-height:395px}.heading{gap:4px}.heading h2{font-size:15px}.seg button{padding:4px 9px;min-height:27px}.stage .heading{padding-top:10px}#key{gap:10px;padding:11px 0 9px;font-size:11px}#key span{gap:4px}.cohort{grid-template-columns:75px minmax(0,1fr);gap:2px;padding:6px 0}.cells{gap:1px}.ruler strong{font-size:17px;margin-left:0}.ruler .tag{font-size:11px;gap:4px}.ruler b{font-size:13px}.ruler small{font-size:10px;margin-left:0}.swatch{width:6px;height:7px}.cells button{min-height:52px;gap:5px;padding:3px 0}.figures{height:28px;gap:6%}.figures i{width:13%;border-radius:2px}.figures .off{border-width:1px}.cellNum{font-size:11px;gap:1px;min-height:14px}.cellNum b{font-size:10px}.footline{font-size:11px;min-height:44px;gap:4px}.footline button,.footline b{font-size:11px}.graph{height:480px}.graph .tabs{height:48px}.graph .tabs button{font-size:13px}.legendItem{gap:5px;font-size:11px}.legendItem svg{width:14px}.legendItem b{font-size:12px}#legend{gap:9px 14px}#minis{gap:16px}#minis button{font-size:11px}#minis strong{font-size:20px}#minis svg{width:39%}#view{font-size:13px;max-width:63%}#grain{font-size:11px;max-width:38%}.measure{padding:0 0 10px;gap:7px}.measure .tabs{gap:5px;justify-content:space-between;width:100%}.measure button{font-size:12px}.measure>div+div{font-size:11px;gap:3px;flex-wrap:wrap}.measure .text{font-size:11px}td,th{padding:8px;font-size:12px}#rates{gap:12px;padding:8px 0}#rates strong{font-size:21px}.dialogTop{padding:10px 12px}#content{padding:0 12px 20px}.fields{gap:10px}.btns button{white-space:normal}#progress{gap:4px;font-size:11px}progress{max-width:100px}footer{gap:10px}}
+@media(max-width:390px){.bar{column-gap:4px}.bar nav{gap:6px}.brand h1{font-size:14px}.bar nav button{font-size:12px}.controls .run button{min-width:29px;padding:4px}.seg button{padding:4px 6px}#stats span{font-size:10px}.cohort{grid-template-columns:66px minmax(0,1fr)}.ruler .tag{font-size:10px}.cellNum{font-size:10px}.ruler strong{margin-left:0}#legend{gap:8px}.footline button span{display:none}}
+.traffic{margin:16px 0;display:grid;grid-template-columns:1fr 1fr;border-block:1px solid var(--line);padding:12px 0;font-size:13px;line-height:1.9;color:var(--soft)}.traffic button{padding:0;min-height:26px;color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+#key .who i{height:9px;width:17px;border-radius:2px;background:linear-gradient(90deg,#88b5ff 25%,#52d6bd 25% 50%,#f4bc67 50% 75%,#e39ccf 75%)}
+@media(max-width:670px){#key{gap:8px;font-size:10px}#key .push{max-width:86px;text-align:right}.footline{flex-wrap:wrap}.footline #boardNote{font-size:10px}.footline:has(#boardNote:first-child) button{margin-left:auto}.seg button{padding:3px 6px}.traffic,.traffic button{font-size:11px}}
+@media(max-width:380px){#key .push{max-width:55px}.seg button{font-size:11px}.stage h2{font-size:14px}}
+.leavers{display:flex;gap:5%;width:100%;max-width:102px;justify-content:center;height:5px;flex:none;align-items:center;margin:-2px 0}.leavers i{display:block;width:12%;height:4px;border-radius:2px;background:var(--orange)}
+#plot canvas{touch-action:pan-y}#tip{max-width:calc(100% - 8px);white-space:normal}#refLine{white-space:nowrap}#plotRef{font-size:12px;min-height:23px;padding-block:2px}
+@media(max-width:470px){#legend.wide{grid-template-columns:1fr;gap:4px}#legend.wide .legendItem{gap:7px}#legend.wide .legendItem b{font-size:13px}.unit{gap:4px}#plotRef{max-width:97px;font-size:11px}.leavers{gap:6%}.leavers i{width:13%;height:3px}}
 
 </style>
 </head>
 <body>
 <header><div class="wrap bar">
- <svg class="brand" width="37" height="37" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#123943"/><g fill="#79e0cc"><circle cx="13" cy="13" r="4.7"/><circle cx="27" cy="13" r="4.7"/><circle cx="13" cy="27" r="4.7"/></g><path fill="#ffad6c" d="m27 21 6 6-6 6-6-6z"/></svg>
- <div class="title"><h1>加入と在籍のシミュレータ</h1><small>ADMISSION &amp; EXPULSION　/　13</small></div>
- <div class="push actions"><button id="help" class="light" aria-label="指標の読み方"><b>?</b><span> 読み方</span></button><button id="download" class="line"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2v10m-4-4 4 4 4-4M3 12v5h14v-5"/></svg>保存</button></div>
+ <div class="brand"><svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><rect x="1" y="13" width="5.8" height="15" rx="2.8"/><rect x="9" y="4" width="5.8" height="24" rx="2.8"/><rect x="17" y="9" width="5.8" height="19" rx="2.8"/><circle cx="28" cy="7" r="3"/></svg><h1>加入と在籍</h1></div>
+ <nav id="pages"><button aria-pressed="true" data-page="live">動態</button><button aria-pressed="false" data-page="analysis">分析</button></nav>
+ <div class="actions">
+   <select id="preset" aria-label="実験条件"></select>
+   <button id="settings" aria-label="設定" title="条件を設定"><svg viewBox="0 0 24 24"><path d="M3 7h4m5 0h9M3 17h10m5 0h3"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg></button>
+   <button id="download" aria-label="保存" title="CSVと設定を保存"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg></button>
+   <button id="help" aria-label="指標の読み方" title="指標の読み方"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 4.6 2.5c-1 .5-1.6 1-1.6 2.3M12 17v.1"/></svg></button>
+ </div>
 </div></header>
 <main class="wrap">
  <section class="controls" aria-label="試行の操作">
-  <div class="toolbar">
-   <div class="set">
-    <select id="preset" aria-label="実験条件"></select>
-    <button class="line" id="settings"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 6h5m4 0h7M2 14h9m4 0h3"/><circle cx="9" cy="6" r="2"/><circle cx="13" cy="14" r="2"/></svg>設定</button>
-   </div>
+   <div class="clock"><div><strong id="round">0</strong> 回</div><span id="gen"></span></div>
    <div class="run">
-    <button id="play" class="solid">再生</button><button id="step" title="1ラウンド進める">＋1</button><button id="next">＋100</button>
-    <button id="fast">＋1万</button>
+    <button id="restart" title="初期状態に戻す" aria-label="初期状態に戻す"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 .6 6M4 4v6h6"/></svg></button>
+    <button id="play" class="solid" aria-label="再生"></button>
+    <button id="step" title="1回進む" aria-label="1回進む"><svg viewBox="0 0 24 24"><path d="M6 5l10 7-10 7z" fill="currentColor" stroke="none"/><path d="M18 5v14"/></svg></button>
     <select id="speed" aria-label="再生速度"><option value="1">1回/秒</option><option value="10" selected>10回/秒</option><option value="100">100回/秒</option><option value="1000">千回/秒</option><option value="max">最高速</option></select>
-    <button id="restart" title="同じ条件の第0回に戻す" aria-label="初期状態に戻す"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8a7 7 0 1 1 .7 6M3 3v5h5"/></svg></button>
+    <div class="jump"><button id="next" title="100回進む">+100</button><button id="fast" title="1万回進む">+1万</button><button id="longrun" aria-label="長期実行" title="長期実行"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button></div>
    </div>
-  </div>
-  <div class="meta"><span id="setup"></span><button id="longrun" class="text">長期実行 ↗</button></div>
-  <div hidden id="progress"><span></span><progress></progress><button id="stop">停止</button></div>
+   <div id="stats"></div>
  </section>
- <div id="notice" role="status"></div>
- <div class="grid">
+ <div hidden id="progress"><span></span><progress></progress><button id="stop">停止</button></div><div id="notice" role="status"></div>
+ <div id="live" class="grid">
   <section class="panel stage" aria-label="集団と個体">
-   <div class="round"><h2 id="round"></h2><span id="gen"></span></div>
-   <div class="stats" id="stats"></div>
-   <div id="board" aria-label="集団ごとの候補と当期純利得"></div>
-   <div class="key"><span><i class="dot c"></i> 協力者</span><span><i class="dot d"></i> 非協力者</span><span><i class="dot c off"></i> 不参加</span><span><i class="dot c act"></i> 投資</span><span>数値は当期純利得</span></div>
-   <div class="boardfoot"><span id="boardNote"></span><button id="allGroups">個別の利得一覧 →</button></div>
+    <div class="heading"><h2>集団の構成</h2><div id="display" class="seg"><button data-mode="people" aria-pressed="true">協力者</button><button data-mode="move">出入り</button><button data-mode="net">当期利得</button></div></div>
+    <div id="key"></div>
+    <div id="board" aria-label="規則別の集団"></div>
+    <div class="footline"><span id="boardNote"></span><button id="allGroups">集団別の利得 <span>↗</span></button></div>
   </section>
-  <section class="panel graph">
-   <div class="heading"><h2>時間変化</h2><span id="span"></span></div>
-   <div id="tabs" class="tabs" aria-label="時系列の指標"><button data-chart="profit">純利得</button><button data-chart="coop">協力と投資</button><button data-chart="info">評判</button><button data-chart="groups">集団数</button></div>
-   <div class="chartline"><div id="ytitle"></div><select aria-label="グラフの表示方法" id="view"></select></div>
+  <section class="panel graph" aria-label="時系列">
+   <div id="tabs" class="tabs" aria-label="時系列の指標"><button data-chart="profit">純利得</button><button data-chart="coop">協力</button><button data-chart="flow">出入り</button><button data-chart="info">評判</button><button data-chart="groups">集団数</button></div>
+   <div class="heading chartline"><select aria-label="グラフの表示方法" id="view"></select><select id="grain" aria-label="集計方法"><option value="block">10回ごと</option><option value="raw">区間値</option><option value="mean">累積平均</option></select></div>
+   <div class="unit"><span id="ytitle"></span><label hidden id="refLine">基準 <select id="plotRef" aria-label="グラフの差の基準"></select></label><span id="span"></span></div>
    <div id="plot"><canvas id="chart" tabindex="0" role="img" aria-label="時系列。左右のキーで区間を確認"></canvas><div id="tip" hidden></div></div>
    <div id="legend"></div>
-   <div id="chartNote"></div>
+   <div id="minis"></div>
   </section>
  </div>
- <div class="measure"><h2>測定期間 <span id="window"></span></h2><div><button class="text" id="zero">次の回から集計</button><button class="text" id="rewind">全期間に戻す</button></div></div>
- <section class="panel tablePanel">
-  <div class="heading"><h2>規則別の利得</h2><label>差の基準 <select id="ref"></select></label></div>
-  <p class="units">1集団100ラウンドあたり。ゲームが成立しなかった回も含む。集団数は直近の1回。<span class="swipe"> 表は横にスクロールできる。</span></p>
-  <div class="scroll" id="rules"></div>
-  <div class="explain" id="gain"></div>
-  <details id="components"><summary>利得差の内訳と、協力者が参加するまでの過程</summary><div id="flows"></div></details>
- </section>
- <section class="panel tablePanel" id="reputation">
-  <div class="heading"><h2>評判と実際の行動</h2><select id="filter" aria-label="評判の集計対象"></select></div>
-  <p class="units">参加を決める直前、同じ集団の候補同士で参照できる評判を、観察者と相手の向き別に数える。</p>
-  <div id="rates"></div><div id="matrix" class="scroll"></div>
-  <div class="note" id="baseline"></div><div id="judgments"></div>
-  <details id="agreement" open><summary>同じ候補への評判はそろうか</summary><div id="paired"></div></details>
-  <details id="sources"><summary>直接観察とゴシップ、情報の古さ、投資の予測力</summary><div id="moreRep"></div></details>
- </section>
- <section class="panel tablePanel"><div class="heading"><h2>社会全体の評判の推移</h2><button class="text" id="allCSV">全時点を保存</button></div>
-  <p class="units">全100人の私的評判を、集団を問わず各回の判定前に記録。表には初回からの全測定時点を残す。</p>
-  <div id="globalSummary" class="explain"></div>
-  <details id="milestones"><summary>全員を対象にした一致率と、その内訳</summary><div id="timeline"></div></details>
- </section>
- <section class="panel tablePanel" id="pop"><div class="heading"><h2>集団の増減と規則の普及</h2><span id="mode"></span></div><div id="population"></div></section>
- <footer>1回の試行の記録。集団やラウンドを独立な反復として扱わない。<span>モデルの出発点　<a href="https://doi.org/10.1371/journal.pone.0108423" target="_blank" rel="noopener">Nakamaru &amp; Yokoyama (2014)</a></span><a id="older" href="./v12.html">旧版（英語・第12版）</a></footer>
+ <div id="analysis" hidden>
+  <div class="measure"><div class="tabs" id="sections"><button data-panel="earn" aria-pressed="true">利得</button><button data-panel="motion">出入り</button><button data-panel="reputation">私的評判</button><button data-panel="society">社会全体</button><button data-panel="pop">集団数</button></div>
+    <div><span id="window"></span><button class="text" id="zero">次回から集計</button><button class="text" id="rewind">全期間に戻す</button></div>
+  </div>
+  <section class="panel data" id="earn">
+   <div class="heading"><h2>規則別の利得</h2><label>差の基準 <select id="ref"></select></label></div>
+   <p class="units">1集団100回あたり。未成立の回を含む。集団数は直近の1回。</p>
+   <div class="scroll" id="rules"></div><div class="explain" id="gain"></div>
+   <details id="components"><summary>利得差の内訳と協力者の参加過程</summary><div id="flows"></div></details>
+  </section>
+  <section class="panel data" id="motion" hidden><div class="heading"><h2>加入と離脱</h2><button class="text" id="flowCSV">CSV を保存</button></div><div id="movement"></div></section>
+  <section class="panel data" id="reputation" hidden>
+   <div class="heading"><h2>候補同士の評判</h2><select id="filter" aria-label="評判の集計対象"></select></div>
+   <div id="rates"></div><div id="matrix" class="scroll"></div><div id="negative"></div>
+   <details><summary>戦略の判別と参加の機会</summary><div id="baseline"></div><div id="judgments"></div></details>
+   <details id="agreement"><summary>同じ候補への評判はそろうか</summary><div id="paired"></div></details>
+   <details id="sources"><summary>直接観察とゴシップ、情報の古さ、投資の予測力</summary><div id="moreRep"></div></details>
+  </section>
+  <section class="panel data" id="society" hidden><div class="heading"><h2>社会全体の評判</h2><button class="text" id="allCSV">全時点を保存</button></div>
+   <p class="units">100人の評判を判定前に集計。ここでは測定期間によらず初回から記録。</p>
+   <div id="globalSummary" class="explain"></div>
+   <details id="milestones"><summary>時点別の保有率と一致率</summary><div id="timeline"></div></details>
+  </section>
+  <section class="panel data" id="pop" hidden><div class="heading"><h2>集団の増減と規則の普及</h2><span id="mode"></span></div><div id="population"></div></section>
+  <div id="setup"></div>
+  <footer>1回の試行　<a href="https://doi.org/10.1371/journal.pone.0108423" target="_blank" rel="noopener">Nakamaru &amp; Yokoyama (2014)</a><a href="./v13.html">第13版</a><a href="./v12.html">第12版</a></footer>
+ </div>
 </main>
 <dialog id="modal" aria-labelledby="subject"><div class="dialogTop"><h2 id="subject"></h2><button class="light" id="close" aria-label="閉じる">×</button></div><div id="content"></div></dialog>
 <script>
@@ -527,14 +427,107 @@ if(typeof module!=='undefined'&&module.exports)module.exports=Simulation;
 
 </script>
 <script>
+/* Complementary observations on the unmodified v13 model. No drawing from the
+   model's random streams. Optional generational replacement is off by default. */
+'use strict';
+const Mobility=(()=>{
+const S=typeof module!=='undefined'&&module.exports?require('./engine.js'):Simulation;
+const {N,M,World,Mix,config}=S;
+const labels=['acceptedIn','leftGroup','switched','fromOutside','toOutside','sameReturn','applicants','replaced','vacated','founders','displaced','members','newcomers','newKnown','newPairs','estKnown','estPairs','newBad','estBad','appKnown','appPairs','newAdmitted'];
+const init=()=>Object.fromEntries(labels.map(k=>[k,0]));
+function plus(a,b){for(const k of labels)a[k]+=b[k];return a}
+function configure(x={}){
+ let p=config(x);p.replace=x.replace??0;p.arrival=x.arrival??'inherit';
+ if(!['inherit','external'].includes(p.arrival))throw Error('新規個人の戦略を指定してください。');
+ if(!Number.isFinite(p.replace)||p.replace<0||p.replace>1)throw Error('交代確率は0から1までの値です。');
+ return p
+}
+class Observer extends World {
+ constructor(o={}){
+   super(configure(o));this.migration=new Mix(BigInt(this.p.seed)^0x42364569666d7135n);
+   this.drawArrival=new Mix(BigInt(this.p.seed)^0x62bb23700c904edf8n);
+   this.prev=new Int32Array(N);this.entered=new Uint8Array(N);this.depart=new Int32Array(S.MAX);
+   this.identity=Int32Array.from({length:N},(_,i)=>i+1);this.lastIdentity=this.identity.slice();
+   this.identityMax=N;this.started=new Uint8Array(N);this.isNew=new Uint8Array(N);
+   this.lastReplacement=0;this.moves=init();
+ }
+ resetStats(){
+   super.resetStats();this.flow=init();this.flowBins=[];this.flowWidth=1
+ }
+ step(){
+   if(this.dead)return;
+   const {prev,place,inGroup,choice,allow,fresh,entered,depart,isNew,started,identity}=this;
+   prev.set(place);depart.fill(0);entered.fill(0);this.lastIdentity.set(identity);isNew.set(started);started.fill(0);
+   super.step();
+   const s=this.moves;for(const k of labels)s[k]=0;
+   for(let i=0;i<N;i++){
+     const before=prev[i],slot=inGroup[i],after=slot>=0&&choice[i]&&allow[i]?slot:-1;
+     if(before!==after){
+       if(after>=0){s.acceptedIn++;entered[i]=1;if(before<0)s.fromOutside++;else s.switched++}
+       if(before>=0){s.leftGroup++;depart[before]++;if(after<0)s.toOutside++}
+     }else if(after>=0&&fresh[i])s.sameReturn++;
+     if(after>=0)s.members++;
+     if(fresh[i])s.applicants++;
+     if(isNew[i]){s.newcomers++;if(after>=0)s.newAdmitted++}
+     if(after!==place[i]){if(place[i]<0)s.displaced++;else s.founders++}
+   }
+   // Consult the actual pre-decision information saved by group(), not scores updated after play.
+   for(let g=0;g<S.MAX;g++)if(this.lastId[g]){
+     const m=this.count[g];
+     for(let j=0;j<m;j++){
+       const y=this.list[g*M+j];let known=0,neg=0;
+       for(let i=0;i<m;i++)if(i!==j){
+         const b=g*M*M+i*M+j,z=this.read[b];if(z===S.NONE)continue;
+         known++;if(z<0)neg++;
+       }
+       if(fresh[y]){s.appKnown+=known;s.appPairs+=m-1}
+       if(entered[y]){s.newKnown+=known;s.newPairs+=m-1;s.newBad+=neg}
+       else if(prev[y]===g&&!fresh[y]){s.estKnown+=known;s.estPairs+=m-1;s.estBad+=neg}
+     }
+   }
+   // A new identity either inherits the locally imitated traits, or samples the external pool.
+   // At the end of generation all institutional changes have already happened.
+   if(this.p.replace>0&&this.t%this.p.h===0&&!this.dead){
+     for(let i=0;i<N;i++)if(this.migration.next()<this.p.replace){
+       if(place[i]>=0)s.vacated++;
+       s.replaced++;place[i]=-1;identity[i]=++this.identityMax;started[i]=1;
+       this.lastChange[i]=0;
+       if(this.p.arrival==='external'){
+         this.c[i]=this.drawArrival.next()<.5?1:0;
+         this.k[i]=(this.drawArrival.next()*13|0)-6;this.l[i]=(this.drawArrival.next()*13|0)-6;
+       }
+       for(const a of [this.seen,this.told,this.score,this.heard]){
+         a.fill(0,i*N,i*N+N);for(let j=i;j<N*N;j+=N)a[j]=0
+       }
+     }
+     this.lastReplacement=s.replaced
+   }
+   plus(this.flow,s);
+   const bins=this.flowBins;
+   if(this.history.width!==this.flowWidth){
+     for(let k=0;k<bins.length/2;k++)bins[k]=plus(bins[k*2],bins[k*2+1]);
+     bins.length/=2;this.flowWidth=this.history.width;
+   }
+   if(bins.length<this.history.bins.length)bins.push(init());
+   plus(bins.at(-1),s);
+ }
+}
+return {Observer,configure,init,plus,labels};
+})();
+if(typeof module!=='undefined'&&module.exports)module.exports=Mobility;
+
+</script>
+<script>
 'use strict';
 (()=>{
-const {World,I,M,N,MAX,defaults,ids,sum,add,vec,names,config}=Simulation;
+const {I,M,N,MAX,ids,sum,add,vec,names}=Simulation;
+const {Observer:World,configure:config}=Mobility;
+const defaults={...Simulation.defaults,replace:0,arrival:'inherit'};
 const $=id=>document.getElementById(id),fmt=(x,n=2)=>x==null||!Number.isFinite(x)?'—':(Math.abs(x)<.5*10**-n?0:x).toLocaleString('ja-JP',{minimumFractionDigits:n,maximumFractionDigits:n}),
  int=x=>fmt(x,0),pct=(x,n,d=1)=>n?fmt(100*x/n,d)+'%':'—',ratio=(x,n)=>n?x/n:null,
  signed=(x,n=2)=>x==null?'—':(x>=.5*10**-n?'+':'')+fmt(x,n),
  cls=x=>x==null?'dim':x>.0000001?'plus':x<-.0000001?'minus':'',delta=x=>'<b class="'+cls(x)+'">'+signed(x)+'</b>',
- codes=['選別なし','加入時のみ','在籍中のみ','両方'],colors=['#087d72','#3568c6','#cb622d','#8d52ad'],bright=['#68e7ce','#86b8ff','#ffac72','#dfabff'],
+ codes=['選別なし','加入時のみ','在籍中のみ','両方'],colors=['#88b5ff','#52d6bd','#f4bc67','#e39ccf'],
  modes={fixed:'規則固定',copy:'規則の模倣',turn:'設立・消滅'},mem={keep:'評判を保持',clear:'模倣時に消去',shift:'半期ずらして消去'},
  tag=(i,title=codes[i])=>'<span class="tag"><i class="swatch" style="background:'+colors[i]+'"></i>'+title+'</span>',
  opt=(i,x)=>'<option value="'+i+'">'+x+'</option>',opts=x=>x.map((v,i)=>opt(i,v)).join(''),
@@ -550,33 +543,34 @@ const $=id=>document.getElementById(id),fmt=(x,n=2)=>x==null||!Number.isFinite(x
  ref=()=>+$('ref').value;
 const fee={check:.01,expel:.01,msg:.001},low={...fee,h:40,eps:.01,f:.01};
 const presets=[
- ['基本動態・費用なし',{}],['4規則・費用あり（10回）',fee],['4規則・費用あり（40回）',{...fee,h:40}],
+ ['基本条件',{}],['4規則・費用あり（10回）',fee],['4規則・費用あり（40回）',{...fee,h:40}],
  ['4規則・低エラー',low],['在籍中のみと選別なし',{...low,mix:[10,0,10,0]}],['規則の模倣',{...low,mode:'copy'}],
  ['集団の設立・消滅',{...low,mode:'turn'}],['評判の一斉消去',{...fee,h:40,reset:'clear'}],
- ['ゴシップあり',{...low,g:.5}],['誤投資の検査',{...fee,h:40,eps:.10,f:.05,d:.05}]
+ ['ゴシップあり',{...low,g:.5}],['誤投資の検査',{...fee,h:40,eps:.10,f:.05,d:.05}],['世代交代 5%・継承',{replace:.05}],['世代交代 5%・外部',{replace:.05,arrival:'external'}]
 ];
 const metrics={
  profit:['規則ごとの純利得','基準との差','規則ごとの粗利得','規則ごとの費用'],
  coop:['個体数と投資人数','新規・在籍の協力者','協力者の参加過程'],
- info:['評判の保有と誤り','情報源の内訳','評判別の投資率','協力者の不許可','戦略の判別力','評価の一致と情報量','一致の内訳','誤った評価の一致','在籍協力者の許可率'],
+ info:['評判の保有と誤り','情報源の内訳','評判別の投資率','協力者の不許可','戦略の判別力','評価の一致と情報量','一致の内訳','誤った評価の一致','在籍協力者の許可率','既知率と悪評の偏り'],
+ flow:['加入・離脱・移籍','新規と在籍の既知率','社会の交代と加入','無所属との出入り'],
  groups:['規則別の集団数','存在・成立・空の集団']
 };
 let w,chart='profit',view=0,active=false,goal=0,cut=0,track=0,stamp=0,carry=0,lastDraw=0,hover=-1,plate='',blueprint='',notice='',preset=0;
 $('preset').innerHTML=opts(presets.map(x=>x[0]))+'<option value="-1" disabled>カスタム条件</option>';
-$('ref').innerHTML=opts(codes);$('filter').innerHTML=opt(-1,'全規則')+opts(codes);
+$('ref').innerHTML=$('plotRef').innerHTML=opts(codes);$('filter').innerHTML=opt(-1,'全規則')+opts(codes);
 function displayNotice(){
  $('notice').textContent=w.dead?'全ての集団が消滅したため停止。盤面は最後の判定時点。'+(!since()?'指定した測定期間に届いていない。':''):notice;
 }
-function choose(x){chart=x;hover=-1;view=0;$('view').innerHTML=opts(metrics[chart]);for(let b of $('tabs').children)b.setAttribute('aria-pressed',String(b.dataset.chart===chart));plot()}
+function choose(x){spot=-1;$('board').dataset.focus='';chart=x;hover=-1;view=0;$('view').innerHTML=opts(metrics[chart]);for(let b of $('tabs').children)b.setAttribute('aria-pressed',String(b.dataset.chart===chart));plot()}
 function reset(params,init=0,label=''){
  halt();w=new World(params);w.advance(init);plate=blueprint='';hover=-1;
  $('preset').value=preset;$('ref').value=params.mix?.[0]===0?params.mix.findIndex(x=>x>0):0;$('filter').value=-1;
  const p=w.p;
  $('setup').textContent='100人・定員5人　'+modes[p.mode]+'　'+mem[p.reset]+'　'+p.h+'回ごとに模倣　シード '+p.seed+'　'+(p.initial==='half'?'初期協力者50人':'初期協力者'+(p.initial==='c'||(p.initial==='seed'&&p.seed%2===0)?100:0)+'人');
- notice=label;displayNotice();draw();
+ $('setup').textContent+='　個人交代 '+pct(p.replace,1)+(p.replace?(p.arrival==='external'?' 外部':' 継承'):'');notice=label;displayNotice();draw();
 }
 function buttons(){
- $('play').innerHTML=active?'Ⅱ　停止':icon+'再生';$('play').setAttribute('aria-pressed',String(active));$('play').disabled=!!w?.dead;
+ set('play',active?'<svg viewBox="0 0 20 20"><path stroke-width="3.8" d="M6.5 4v12M13.5 4v12"/></svg>':icon);$('play').setAttribute('aria-label',active?'停止':'再生');$('play').title=active?'停止':'再生';$('play').setAttribute('aria-pressed',String(active));$('play').disabled=!!w?.dead;
  for(let id of ['step','next','fast','zero','rewind'])$(id).disabled=active||!!(w?.dead&&id!=='rewind')||id==='rewind'&&w?.start===1;
  $('speed').disabled=!!goal;$('progress').hidden=!goal;
 }
@@ -605,12 +599,12 @@ function loop(now){
 }
 function step(n){halt();notice='';w.advance(n);draw()}
 $('play').onclick=()=>run();$('stop').onclick=()=>{halt();draw()};$('step').onclick=()=>step(1);$('next').onclick=()=>step(100);$('fast').onclick=()=>run(10000);
-$('restart').onclick=()=>reset(w.p);$('preset').onchange=()=>{preset=+$('preset').value;let o=presets[preset][1];reset(o);choose(o.mode?'groups':preset===8?'info':preset===9?'coop':'profit')};
+$('restart').onclick=()=>reset(w.p);$('preset').onchange=()=>{preset=+$('preset').value;let o=presets[preset][1];boardMode=preset>=10?'move':'people';for(const b of $('display').children)b.setAttribute('aria-pressed',String(b.dataset.mode===boardMode));reset(o);choose(o.mode?'groups':preset===8?'info':preset===9?'coop':preset>=10?'flow':'profit')};
 $('zero').onclick=()=>{w.resetStats();hover=-1;notice='';draw()};
 $('rewind').onclick=()=>{let t=w.t;reset(w.p);if(t)run(t)};
 $('tabs').onclick=e=>{if(e.target.dataset.chart)choose(e.target.dataset.chart)};
 $('view').onchange=()=>{view=+$('view').value;hover=-1;plot()};
-$('ref').onchange=()=>{compare();plot()};$('filter').onchange=()=>reputation();
+$('ref').onchange=()=>{compare();plot()};$('plotRef').onchange=()=>{$('ref').value=$('plotRef').value;plot()};$('filter').onchange=()=>reputation();
 function draw(){
  if(!w)return;
  buttons();displayNotice();if(goal){
@@ -618,43 +612,95 @@ function draw(){
    a.querySelector('progress').max=goal;a.querySelector('progress').value=w.t;
  }
  $('window').textContent=(cut?'準備中・暫定値　':'')+range()+(since()?'（'+int(since())+'回）':'');
- board();plot();compare();reputation();society();population();
+ board();plot();updatePanel();
 }
+let boardMode='people',spot=-1,section='earn',chartNote='';
+const groupSeries=()=>chart==='profit'||(chart==='groups'&&view===0);
+function tabbing(id,hook){$(id).onclick=e=>{const b=e.target.closest('button');if(!b)return;
+ for(const x of $(id).children)x.setAttribute('aria-pressed',String(b===x));hook(b.dataset)}}
+function showAnalysis(s){
+ section=s;for(const panel of document.querySelectorAll('.data'))panel.hidden=panel.id!==s;
+ for(const x of $('sections').children)x.setAttribute('aria-pressed',String(s===x.dataset.panel));
+ updatePanel();
+}
+function updatePanel(){
+ if($('analysis').hidden)return;
+ ({earn:compare,motion:motion,reputation:reputation,society:society,pop:population})[section]()
+}
+function switchPage(name){
+ $('live').hidden=name!=='live';$('analysis').hidden=name!=='analysis';
+ for(const b of $('pages').children)b.setAttribute('aria-pressed',String(b.dataset.page===name));spot=-1;hover=-1;draw()
+}
+tabbing('pages',d=>switchPage(d.page));tabbing('sections',d=>showAnalysis(d.panel));
+tabbing('display',d=>{boardMode=d.mode;board();if(d.mode==='move')choose('flow');else choose('profit')});
+$('grain').onchange=()=>{hover=-1;plot()};
+const stats=(s,v,m='')=>'<div><span>'+s+'</span><strong>'+v+'<small>'+m+'</small></strong></div>';
 function board(){
- const v=w.snapshot(w.last),has=w.t>0,G=has?v[I.exposure]:20;
- $('round').textContent=has?'第 '+int(w.t)+' 回':'初期配置';
- $('gen').textContent='第 '+int(Math.max(1,Math.ceil(w.t/w.p.h)))+' 世代　'+(has?(w.t-1)%w.p.h+1:0)+' / '+w.p.h+' 回';
- const stat=(t,x,y='')=>'<div><span>'+t+'</span><strong>'+(x==null?'—':int(x))+'<small>'+y+'</small></strong></div>';
- set('stats',stat('協力者',w.numC,'/ 100人')+stat('参加した協力者',has?v[I.cPlay]:null,'人')+stat('実際の投資',has?v[I.cInvest]+v[I.dInvest]:null,'人')+stat('成立した集団',has?v[I.games]:null,'/ '+G));
- let buttons='',mark='';
+ const v=w.snapshot(w.last),has=w.t>0,G=has?v[I.exposure]:20,f=w.moves;
+ $('round').textContent=int(w.t);
+ $('gen').textContent=has?'第 '+int(Math.ceil(w.t/w.p.h))+' 世代':'初期配置';
+ set('stats',stats('協力者',int(w.numC),'/ 100')+stats('うち実参加',has?int(v[I.cPlay]):'—')+
+ stats('総投資人数',has?int(v[I.cInvest]+v[I.dInvest]):'—')+stats('成立集団',has?int(v[I.games]):'—','/ '+G));
+ if($('live').hidden)return;
+ const moving=boardMode==='move',profit=boardMode==='net';
+ const key=!has?'<span>初期配置</span>':moving?'<span><i class="up"></i>加入</span><span><i class="low"></i>継続</span><span><i class="down"></i>離脱</span>':
+ '<span class="who"><i></i>協力者</span><span><i class="high"></i>投資</span><span><i class="low"></i>投資なし</span><span><i class="hollow"></i>不参加</span>';
+ set('key',key+'<span class="push">'+(moving?'判定後の所属':profit?'当期純利得':'協力者数 / 定員')+'</span>');
+ let rows=[[],[],[],[]],tot=[0,0,0,0],ex=[0,0,0,0];
  for(let g=0;g<MAX;g++)if(w.lastId[g]){
-    const id=w.lastId[g],r=w.lastRule[g],a=w.row[g];let people='';
-    let list=has?null:ids(N).filter(i=>w.place[i]===g);
-    for(let i=0;i<M;i++){
-      let x=has?w.list[g*M+i]:list[i];
-      if(has&&i>=w.count[g]){people+='<i class="dot empty"></i>';continue}
-      people+='<i class="dot '+(w.beforeC[x]?'c':'d')+(has?w.action[x]===1?' act':w.action[x]===0?'':' off':'')+'"></i>';
-    }
-    const f=has?signed(a[I.net],Math.abs(a[I.net]*100-Math.round(a[I.net]*100))>1e-8?3:2):'—';
-    const tip='集団 '+id+'　'+codes[r]+'　純利得 '+f;
-    mark+=id+',';
-    buttons+='<button data-g="'+g+'" style="--accent:'+bright[r]+'" aria-label="'+tip+'" title="'+tip+'"><span class="id"><em>'+idx(id)+'</em><b>'+f+'</b></span><span class="people">'+people+'</span></button>';
+   const id=w.lastId[g],r=w.lastRule[g],a=w.row[g],list=has?null:ids(N).filter(i=>w.place[i]===g);
+   let glyph='',n=0,c=0,ng=w.depart[g];
+   for(let i=0;i<M;i++){
+     if(has&&i>=w.count[g]){glyph+='<i class="absent"></i>';continue}
+     let x=has?w.list[g*M+i]:list[i];c+=w.beforeC[x];n+=w.entered[x];
+     const type=!has?'idle':w.action[x]===1?'invest':w.action[x]===0?'zero':'off';
+     const style=moving&&has?(w.entered[x]?'arrive':has&&w.choice[x]&&w.allow[x]?'remain':'absent'):(w.beforeC[x]?'coop ':'def ')+type;
+     glyph+='<i class="'+style+'"></i>'
+   }
+   const amount=has?signed(a[I.net],Math.abs(a[I.net]*100-Math.round(a[I.net]*100))>1e-8?3:2):'—';
+   const val=moving?(has?'<b class="incoming">+'+n+'</b><b class="outgoing">−'+ng+'</b>':'—'):profit?amount:c;
+   const tip='集団 '+id+'　'+codes[r]+'　協力者 '+c+'人'+(has?'　加入 '+n+'人　離脱 '+ng+'人　純利得 '+amount:'');
+   rows[r].push('<button data-g="'+g+'" aria-label="'+tip+'" title="'+tip+'"><span class="figures">'+glyph+'</span>'+(has&&moving?'<span class="leavers">'+'<i></i>'.repeat(ng)+'</span>':'')+'<span class="cellNum">'+val+'</span></button>');
+   tot[r]+=moving?n:profit?a[I.net]:c;ex[r]+=ng
  }
- if(mark!==plate){$('board').innerHTML=buttons;plate=mark;blueprint=buttons}
- else if(blueprint!==buttons){
-   let holder=document.createElement('template');holder.innerHTML=buttons;
-   for(let [i,b] of Array.from(holder.content.children).entries()){
-     let node=$('board').children[i];node.title=b.title;node.setAttribute('aria-label',b.title);node.style.cssText=b.style.cssText;
-     if(node.innerHTML!==b.innerHTML)node.innerHTML=b.innerHTML;
-   }blueprint=buttons
+ const html=rows.map((cells,r)=>{
+   const value=moving?(has?'<b class="incoming">+'+tot[r]+'</b> <b class="outgoing">−'+ex[r]+'</b>':'—'):profit?(has?signed(tot[r],2):'—'):int(tot[r])+'<small> / '+(5*cells.length)+'</small>';
+   return '<div class="cohort'+(cells.length?'':' none')+'" data-row="'+r+'" style="--accent:'+colors[r]+'">'+
+   '<div class="ruler">'+tag(r)+'<strong>'+(cells.length?value:'—')+'</strong></div><div class="cells">'+(cells.join('')||'<span class="emptyRow">0 集団</span>')+'</div></div>'
+ }).join('');
+ if(html!==blueprint){
+  const prev=document.activeElement?.dataset?.g;
+  $('board').innerHTML=blueprint=html;
+  if(prev!=null)$('board').querySelector('[data-g="'+prev+'"]')?.focus({preventScroll:true});
  }
- $('boardNote').textContent=has?'協力者の投資 '+int(v[I.cInvest])+'人　誤投資 '+int(v[I.dInvest])+'人　当期合計 '+signed(v[I.net],3):'集団を選択すると詳細を表示';
+ const total=has?'加入 <b class="incoming">+'+int(f.acceptedIn)+'</b>　離脱 <b class="outgoing">−'+int(f.leftGroup)+'</b>':'';
+ const pulse=has&&w.p.replace>0?'　直近の交代 '+(w.t>=w.p.h?int(w.lastReplacement)+'人':'—'):'';
+ set('boardNote',!has?'定員 5人 × 20集団':moving?total+'　移籍 '+int(f.switched)+'人'+pulse:profit?'全体の純利得 <b>'+signed(v[I.net],3)+'</b>':total);
 }
-const palette=['#007a6c','#4266bc','#d15a25','#9549a6'];
+function motion(){
+ const t=since(),x=w.flow,f=w.moves;
+ $('flowCSV').disabled=!t;
+ const rows=(a)=>a.map(([s,k])=>[s,w.t?int(f[k]):'—',fmt(ratio(x[k],t)),int(x[k])]);
+ const description=w.p.replace?'毎世代 '+pct(w.p.replace,1)+' の確率で交代。'+(w.p.arrival==='external'?'外部から補充。協力の確率は50%。':'新しい人は模倣済みの戦略と閾値を継承。'):'個人は固定。社会の外から入る人はいない。';
+ set('movement','<p>'+description+'</p>'+tab(['所属の変化','直近の1回','1回平均','延べ人数'],rows([['加入','acceptedIn'],['離脱','leftGroup'],['うち集団間の移籍','switched'],['無所属から加入','fromOutside'],['無所属に移行','toOutside'],['同じ集団に再加入','sameReturn']]))+
+ note('各回の開始時と参加判定後を比較。移籍は加入・離脱の両方に数え、同じ集団への再加入は除く。単独でも所属に含む。世代末の個人交代と集団の分裂・消滅は別集計。')+
+ '<h3>加入先でどれだけ知られているか</h3>'+tab(['相手','情報あり','既知のうち悪評','既知件数','全件数'],[['加入者',pct(x.newKnown,x.newPairs),pct(x.newBad,x.newKnown),int(x.newKnown),int(x.newPairs)],['在籍候補',pct(x.estKnown,x.estPairs),pct(x.estBad,x.estKnown),int(x.estKnown),int(x.estPairs)]])+
+ note('同じ集団の他の候補が判定前に持つ情報。加入者は加入できた人、在籍候補は移動せずに判定を受ける人。')+
+ '<details><summary>再応募・集団の変化・社会の新陳代謝</summary>'+tab(['区分','直近の1回','1回平均','延べ人数'],rows([['空席への応募','applicants'],['新設集団に移動','founders'],['集団の消滅で離脱','displaced'],['世代末に社会を去る人','replaced'],['うち所属あり','vacated'],['交代後の初回を迎えた人','newcomers'],['うち加入した人','newAdmitted']]))+note('分裂・消滅と個人交代は参加判定の後に起きる。交代した人は次回、評判と所属を持たずに応募する。')+'</details>')
+}
+$('flowCSV').onclick=()=>{
+ const keys=Mobility.labels,params=Object.keys(w.p);
+ const rows=[['start','end',...keys,...params.map(k=>'param_'+k)],...w.history.bins.map((b,i)=>[b.start,b.end,...keys.map(k=>w.flowBins[i][k]),...params.map(k=>String(w.p[k]).replaceAll(',','-'))])];
+ save('membership_flow.csv',new Blob(['\uFEFF'+rows.map(r=>r.join(',')).join('\r\n')+'\r\n'],{type:'text/csv;charset=utf-8;'}))
+};
+const palette=['#64dfca','#ffb187','#87affc','#e4aee3'];
 function describe(){
+ if(chart==='flow')return {labels:[['加入','離脱','移籍'],['加入者','在籍候補','応募者'],['交代','初回加入'],['無所属から','無所属へ']][view],colors:palette,unit:view===1?'判定前の既知率（%）':'人 / 回',text:['移籍は加入と離脱の両方に数える。同じ集団への再加入は除く。','同じ集団の他候補がその人を知っていた割合。','世代末の個人交代と、交代後の初回に加入できた人数。','各回の開始時と参加判定後を比較する。'][view]};
+ if(chart==='info'&&view===9)return {labels:['既知率','既知のうち悪評','協力者に悪評','下限の−5点'],unit:'割合（%）',colors:palette,text:'判定前の候補間。悪評率と下限率は既知の評判、協力者への悪評率は協力者に対する既知の評判が分母。'};
+
  const byRule=chart==='profit'||chart==='groups'&&!view;
  let labels=byRule?codes:chart==='coop'?[['協力者','参加した協力者','協力者の投資','誤投資'],['新規の協力者','在籍中の協力者'],['協力者','参加希望','希望かつ許可','実参加']][view]:chart==='info'?[['情報あり','協力者に悪評','非協力者に良評'],['直接観察','ゴシップ','不明'],['良評','悪評','既知の0点','不明'],['希望したが不許可','悪評を0にすると参加'],['正答率','全て非協力と推定','均衡正答率'],['2人とも既知','既知のうち一致','協力者に2人とも悪評'],['良評同士','悪評同士','0点同士','不一致'],['協力者に2人とも悪評','非協力者に2人とも良評'],['4人とも悪評','その他の評価']][view]:['総集団数','ゲーム成立','在籍者なし'];
- let unit=chart==='profit'?'1集団100回あたり':chart==='coop'||chart==='info'&&view===3?'人 / 回':chart==='groups'?'集団 / 回':'割合（%）';
+ let unit=chart==='profit'?'1集団の平均を100回換算':chart==='coop'||chart==='info'&&view===3?'人 / 回':chart==='groups'?'集団 / 回':'割合（%）';
  const text=chart==='profit'?(view===1?'基準は「'+codes[ref()]+'」。比較する規則の一方がない区間に差は表示しない。':'各区間内にその規則を使った集団の平均。規則がない区間は線を切る。'):
  chart==='coop'?['協力者には不参加も含む。実参加と協力者の投資は行動エラーがない場合に重なる。','ゲームに参加した協力者を当期の新規候補と在籍者に分けた。','本人の参加希望と集団の許可がそろっても、相手がいなければゲームは成立しない。'][view]:
  chart==='groups'?(w.p.mode==='fixed'?'規則を固定しているため採用数は一定。「設定」で模倣または設立・消滅を選べる。':w.p.mode==='copy'?'集団は20のまま、各規則の採用数が変化する。切り替えは次の回から有効。':'新設と消滅で総数も変わる。区間内の各回に存在した集団の平均数。'):
@@ -667,6 +713,11 @@ function accuracy(v){
 }
 function values(b){
  const v=sum(b.rows),n=b.end-b.start+1;
+ if(chart==='flow'){
+  const f=b.f;if(view===1)return [ratio(100*f.newKnown,f.newPairs),ratio(100*f.estKnown,f.estPairs),ratio(100*f.appKnown,f.appPairs)];
+  return [[f.acceptedIn,f.leftGroup,f.switched],[],[f.replaced,f.newAdmitted],[f.fromOutside,f.toOutside]][view].map(x=>x/n)
+ }
+ if(chart==='info'&&view===9){const a=addC(v)+addD(v);return [ratio(100*a,v[I.pairs]),ratio(100*(v[I.cNeg]+v[I.dNeg]),a),ratio(100*v[I.cNeg],addC(v)),ratio(100*(v[I.cFloor]+v[I.dFloor]),a)]}
  if(chart==='profit')return b.rows.map(a=>view===1?diff(a,b.rows[ref()]):per(a,['net','','gross','cost'][view]));
  if(chart==='groups')return (view?[v[I.exposure],v[I.games],v[I.empty]]:b.rows.map(a=>a[I.exposure])).map(x=>x/n);
  if(chart==='coop')return [[b.pop,v[I.cPlay],v[I.cInvest],v[I.dInvest]],[v[I.cEntry],v[I.cStay]],[b.pop,v[I.cWish],v[I.cJoined],v[I.cPlay]]][view].map(x=>x/n);
@@ -681,48 +732,101 @@ function values(b){
  let direct=pc('direct',v[I.pairs]),heard=pc('heard',v[I.pairs]);
  return view?[direct,heard,direct==null?null:100-direct-heard]:[ratio(100*(v[I.direct]+v[I.heard]),v[I.pairs]),pc('cNeg',addC(v)),pc('dPos',addD(v))]
 }
+function frames(){
+ const raw=w.history.bins,style=$('grain').value,width=w.history.width;
+ const block=style==='block'?Math.max(1,Math.ceil(w.p.h/width)):1;
+ $('grain').options[0].textContent=int(width* Math.max(1,Math.ceil(w.p.h/width)))+'回ごと';
+ $('grain').options[1].textContent=width===1?'毎回':int(width)+'回ごと（最小）';
+ $('grain').options[2].textContent=chart==='info'?'累積比率':'累積平均';
+ if(style==='raw')return raw.map((b,i)=>({...b,f:w.flowBins[i]}));
+ let out=[],m;
+ for(let i=0;i<raw.length;i++){
+  const b=raw[i];
+  if(!i||(style==='block'&&i%block===0))m={start:b.start,end:b.end,rows:Simulation.pool(4),pop:0,f:Mobility.init()};
+  m.end=b.end;m.pop+=b.pop;Mobility.plus(m.f,w.flowBins[i]);
+  for(let j=0;j<4;j++)add(m.rows[j],b.rows[j]);
+  if(style==='mean')out.push({...m,rows:m.rows.map(a=>a.slice()),f:{...m.f}});
+  else if(i%block===0)out.push(m);
+ }
+ return out
+}
+const dashes=[[],[7,3],[2,3],[11,3,2,3]];
+function spark(data,color){
+ let d='',p=false;
+ data.forEach((v,i)=>{if(v==null){p=false;return}d+=(p?'L':'M')+(2+96*i/Math.max(1,data.length-1)).toFixed(2)+' '+(31-.29*v).toFixed(2);p=true});
+ return '<svg viewBox="0 0 100 34" preserveAspectRatio="none" aria-hidden="true"><path d="'+d+'" fill="none" stroke="'+color+'" stroke-width="1.8" vector-effect="non-scaling-stroke"/></svg>'
+}
+function miniatures(bins){
+ const m=bins.map(b=>{const v=sum(b.rows),known=addC(v)+addD(v);return [ratio(known*100,v[I.pairs]),ratio(100*(v[I.cNeg]+v[I.dNeg]),known)]});
+ set('minis',['候補間の既知率','既知のうち悪評'].map((s,i)=>{
+ const v=m.at(-1)?.[i],cs=['#6de1ca','#ffae84'][i];
+ return '<button data-info="'+i+'" title="候補間の評判の構成を表示"><span>'+s+'<strong>'+(v==null?'—':fmt(v,1)+'<small>%</small>')+'</strong></span>'+spark(m.map(q=>q[i]),cs)+'</button>'
+ }).join(''))
+}
+$('minis').onclick=e=>{if(e.target.closest('button')){choose('info');$('view').value=9;view=9;plot()}};
+let rendered=0;
 function plot(){
- if(!w)return;
+ if(!w)return;if($('live').hidden){chartNote=describe().text;return}
  let cn=$('chart'),width=cn.clientWidth,height=cn.clientHeight;if(width<16||height<16)return;
  const scale=Math.min(3,window.devicePixelRatio||1);cn.width=Math.round(width*scale);cn.height=Math.round(height*scale);
  const x=cn.getContext('2d');x.scale(scale,scale);
- const {labels,colors:cs,unit,text}=describe(),bins=w.history.bins,data=bins.map(values);
- $('span').textContent='1点 '+int(w.history.width)+' 回'+(w.history.width>1?'以内':'');
- $('ytitle').textContent=unit;set('legend',labels.map((l,i)=>'<span class="legendItem"><i class="swatch" style="background:'+cs[i]+'"></i>'+l+'</span>').join(''));
- $('chartNote').textContent=text+(w.t<=1000&&chart==='profit'?' 現在は1社会の短期の経過。長期の比較は「長期実行」から。':'');
- x.font='11px system-ui';x.fillStyle='#5a7478';x.textAlign='center';
- if(!data.length||!data.some(q=>q.some(v=>v!=null))){x.fillText(!data.length?'再生または ＋1 で測定を開始':'該当する記録がありません',width/2,height/2);$('tip').hidden=true;return}
+ const {labels,colors:cs,unit,text}=describe(),bins=frames(),data=bins.map(values),last=bins.at(-1);
+ rendered=bins.length;
+ $('span').textContent=last?(int(last.start)+(last.start===last.end?'':'–'+int(last.end))+' 回の値'):'';
+ const diffPlot=chart==='profit'&&view===1;
+ $('plotRef').value=$('ref').value;$('refLine').hidden=!diffPlot;
+ $('ytitle').textContent=diffPlot?'100回換算':unit;chartNote=text;$('view').title=text;
+ $('legend').classList.toggle('wide',labels.some(q=>q.length>=8));set('legend',labels.map((l,i)=>{
+   const n=data.at(-1)?.[i];
+   return '<span class="legendItem" data-series="'+i+'" title="'+l+'"><svg viewBox="0 0 22 6" aria-hidden="true"><path stroke="'+cs[i]+'" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="'+(dashes[i].join(' ')||'none')+'" d="M1 3H21"/></svg><span>'+l+'</span><b>'+(n==null?'—':fmt(n,unit.includes('%')?1:2)+(unit.includes('%')?'%':''))+'</b></span>'
+ }).join(''));
+ miniatures(bins);
+ x.font='12px -apple-system, system-ui, sans-serif';x.fillStyle='#a3b5bf';x.textAlign='center';
+ if(!data.length||!data.some(q=>q.some(v=>v!=null))){x.fillText(!data.length?'再生で測定を開始':'該当する記録なし',width/2,height/2);$('tip').hidden=true;return}
  let hi=0,lo=0;for(let a of data)for(let q of a)if(q!=null){lo=Math.min(q,lo);hi=Math.max(q,hi)}
- if(chart==='info'&&view!==3){hi=100;lo=0}
+ if(unit.includes('%')){hi=100;lo=0}
  else if(chart==='groups')hi=Math.max(hi,20);
  if(!hi&&!lo)hi=1;
- const step=Math.pow(10,Math.floor(Math.log10((hi-lo)/4))),tick=[1,2,2.5,5,10].find(k=>k*step>=(hi-lo)/4)*step;
+ const mag=Math.pow(10,Math.floor(Math.log10((hi-lo)/4))),tick=([1,2,2.5,4,5,10].find(k=>k*mag>=(hi-lo)/4)||10)*mag;
  hi=Math.ceil(hi/tick)*tick;lo=Math.floor(lo/tick)*tick;
- const left=width<360?39:47,right=width-19,top=12,bot=height-25,X=i=>data.length===1?(left+right)/2:left+i/(data.length-1)*(right-left),Y=v=>top+(hi-v)/(hi-lo)*(bot-top);
+ const left=40,right=width-17,top=13,bot=height-28,X=i=>data.length===1?(left+right)/2:left+i/(data.length-1)*(right-left),Y=v=>top+(hi-v)/(hi-lo)*(bot-top);
  x.textAlign='right';x.textBaseline='middle';
  for(let v=lo;v<=hi+tick/10;v+=tick){
-   x.fillText(String(+v.toFixed(5)),left-7,Y(v));x.beginPath();x.strokeStyle=Math.abs(v)<1e-8?'#a3b9ba':'#e4ecec';x.moveTo(left,Y(v));x.lineTo(right,Y(v));x.stroke()
+   x.fillText(String(+v.toFixed(5)),left-9,Y(v));x.beginPath();x.strokeStyle=chart==='info'&&view===4&&Math.abs(v-50)<1e-8?'#708d9c':Math.abs(v)<1e-8?'#4b626e':'#2c414c';x.moveTo(left,Y(v));x.lineTo(right,Y(v));x.stroke()
  }
  x.textAlign='center';
- let ticks=Math.min(data.length,width>470?5:3);
+ let ticks=Math.min(data.length,Math.max(2,Math.min(6,Math.floor((width-55)/(last.end>9999?78:52)))));
+ if(data.length===10&&ticks>=5)ticks=4;
  for(let i=0;i<ticks;i++){let k=Math.round(i*(data.length-1)/Math.max(1,ticks-1));let label=short(bins[k].end);x.fillText(label,Math.min(X(k),width-x.measureText(label).width/2-1),height-9)}
  x.lineJoin='round';x.lineCap='round';
- for(let r=0;r<labels.length;r++){
-   x.strokeStyle=x.fillStyle=cs[r];x.lineWidth=1.85;x.beginPath();let prev=false;
+ for(let r of ids(labels.length).sort((a,b)=>(a===spot)-(b===spot))){
+   x.globalAlpha=spot===-1||spot===r?1:.19;
+   x.strokeStyle=x.fillStyle=cs[r];x.lineWidth=spot===r?3:2.2;x.setLineDash(dashes[r]); x.beginPath();let prev=false;
    for(let i=0;i<data.length;i++){let v=data[i][r];if(v==null){prev=false;continue}if(prev)x.lineTo(X(i),Y(v));else{x.moveTo(X(i),Y(v));x.lineTo(X(i)+.2,Y(v))}prev=true}
-   x.stroke();let v=data[data.length-1][r];if(v!=null){x.beginPath();x.arc(right===X(data.length-1)?right:X(data.length-1),Y(v),3.2,0,Math.PI*2);x.fill()}
+   x.stroke();x.setLineDash([]);let v=data.at(-1)[r];if(v!=null){x.beginPath();x.arc(X(data.length-1),Y(v),3.7,0,Math.PI*2);x.fill()}
  }
- $('tip').hidden=hover<0;
+ x.globalAlpha=1;$('tip').hidden=hover<0;
  if(hover>=0){
    let i=Math.max(0,Math.min(data.length-1,Math.round(hover*(data.length-1)))),b=bins[i],m=X(i);
    x.strokeStyle='#799295';x.lineWidth=1;x.beginPath();x.moveTo(m,top);x.lineTo(m,bot);x.stroke();
-   $('tip').innerHTML=(b.start===b.end?int(b.end):int(b.start)+'〜'+int(b.end))+' 回'+labels.map((s,k)=>'<br>'+s+'　'+fmt(data[i][k])+(unit.includes('%')&&data[i][k]!=null?'%':'')).join('');
+   $('tip').innerHTML=(b.start===b.end?int(b.end):int(b.start)+'〜'+int(b.end))+' 回'+labels.map((s,k)=>'<br><i style="color:'+cs[k]+'">●</i> '+s+'　'+fmt(data[i][k])+(unit.includes('%')&&data[i][k]!=null?'%':'')).join('');
    $('tip').style.cssText='top:6px;left:'+Math.max(0,Math.min(width-$('tip').offsetWidth,m>width/2?m-$('tip').offsetWidth-6:m+6))+'px';
  }
 }
-$('chart').onpointermove=e=>{let width=$('chart').clientWidth,l=width<360?39:47;hover=Math.min(1,Math.max(0,(e.offsetX-l)/(width-l-19)));plot()};
-$('chart').onpointerleave=$('chart').onblur=()=>{hover=-1;plot()};
-$('chart').onkeydown=e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();hover=Math.max(0,Math.min(1,(hover<0?1:hover)+(e.key==='ArrowLeft'?-1:1)/Math.max(1,w.history.bins.length-1)));plot()}};
+function focusLine(i){
+ if(i===spot)return;spot=i;
+ $('board').dataset.focus=groupSeries()&&spot>=0?spot:'';
+ plot()
+}
+$('legend').onpointerover=e=>{const b=e.target.closest('[data-series]');if(b)focusLine(+b.dataset.series)};
+$('board').onpointerover=e=>{const b=e.target.closest('[data-row]');if(b&&groupSeries())focusLine(+b.dataset.row)};
+$('legend').onpointerleave=$('board').onpointerleave=()=>focusLine(-1);
+$('chart').onpointerdown=$('chart').onpointermove=e=>{const width=$('chart').clientWidth;hover=Math.min(1,Math.max(0,(e.offsetX-40)/(width-57)));plot()};
+$('chart').onpointerleave=e=>{if(e.pointerType!=='touch'){hover=-1;plot()}};
+$('chart').onblur=()=>{hover=-1;plot()};
+document.addEventListener('pointerdown',e=>{if(e.target!==$('chart')&&hover>=0){hover=-1;plot()}});
+
+$('chart').onkeydown=e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();hover=Math.max(0,Math.min(1,(hover<0?1:hover)+(e.key==='ArrowLeft'?-1:1)/Math.max(1,rendered-1)));plot()}};
 new ResizeObserver(plot).observe($('plot'));
 function compare(){
  const b=w.tot[ref()],S=w.tot;
@@ -749,11 +853,13 @@ function compare(){
 $('components').ontoggle=compare;
 $('agreement').ontoggle=()=>reputation();
 $('milestones').ontoggle=()=>society();
+let drawnSnapshot=null;
 function society(){
  const a=w.snapshots,s=a[a.length-1];$('allCSV').disabled=!s;
- set('globalSummary',s?'直近の測定は第 <b>'+int(s.step)+'</b> 回。2人とも既知の組は <b>'+pct(s.known2,485100)+'</b>。そのうち <b>'+pct(s.known2-s.split,s.known2)+'</b> で評価が一致し、<b>'+pct(s.mm,s.known2)+'</b> が悪評同士。':'最初の測定は第1回の行動前。');
- if(!$('milestones').open)return;
- set('timeline',tab(['第何回','協力者','直接観察','ゴシップ','2人とも既知','うち一致','良評同士','悪評同士','0点同士','不一致','協力者に2人とも悪評'],a.map(x=>[int(x.step),int(x.c),pct(x.numDirect,9900),pct(x.numG,9900),pct(x.known2,485100),pct(x.known2-x.split,x.known2),...['pp','mm','zz','split'].map(k=>pct(x[k],x.known2)),pct(x.cMM,x.cKnown2)]))+
+ set('globalSummary',s?'直近の測定は第 <b>'+int(s.step)+'</b> 回。全9,900件のうち既知は <b>'+pct(s.numDirect+s.numG,9900,2)+'</b>。2人とも既知の組は <b>'+pct(s.known2,485100)+'</b>。そのうち <b>'+pct(s.known2-s.split,s.known2)+'</b> で評価が一致し、<b>'+pct(s.mm,s.known2)+'</b> が悪評同士。':'最初の測定は第1回の行動前。');
+ if(!$('milestones').open||drawnSnapshot===a&&$('timeline').dataset.length===String(a.length))return;
+ drawnSnapshot=a;$('timeline').dataset.length=String(a.length);
+ set('timeline',tab(['第何回','協力者','既知率','直接観察','ゴシップ','2人とも既知','うち一致','良評同士','悪評同士','0点同士','不一致','協力者に2人とも悪評'],a.map(x=>[int(x.step),int(x.c),pct(x.numDirect+x.numG,9900),pct(x.numDirect,9900),pct(x.numG,9900),pct(x.known2,485100),pct(x.known2-x.split,x.known2),...['pp','mm','zz','split'].map(k=>pct(x[k],x.known2)),pct(x.cMM,x.cKnown2)]))+
  '<p>直接観察とゴシップは本人以外の全9,900件が分母。2人とも既知の割合は同じ相手を評価する全485,100組が分母。一致とその内訳は2人とも既知の組で計算し、最後の列では相手が協力者の組に限る。0点は情報あり。分母が0なら「—」とする。集計期間と規則の絞り込みはこの表に影響しない。</p>')
 }
 $('allCSV').onclick=()=>{
@@ -768,6 +874,7 @@ function reputation(){
  set('rates',rate('情報あり',known,v[I.pairs])+rate('協力者に悪評',v[I.cNeg],C)+rate('非協力者に良評',v[I.dPos],D)+rate('既知の0点',v[I.cZero]+v[I.dZero],known));
  const mrow=(title,k,total)=>[title,...['Pos','Zero','Neg'].map(s=>int(v[I[k+s]])+' <small>'+pct(v[I[k+s]],total)+'</small>'),int(total),int(v[I[k+'Missing']])];
  set('matrix',table(['相手の現在の戦略','良評（正）','既知の0点','悪評（負）','既知の計','不明'],[mrow('協力者','c',C),mrow('非協力者','d',D)]));
+ set('negative',tab(['判定前','既知のうち悪評','下限の−5点','協力者への悪評のうち戦略変更以前'],[['対象内',pct(v[I.cNeg]+v[I.dNeg],known),pct(v[I.cFloor]+v[I.dFloor],known),pct(v[I.cFalseOld],v[I.cNeg])]]));
  set('judgments','<p>参加を希望しながら不許可になった協力者は延べ <b>'+int(v[I.cDenied])+' 人</b>。その人への負の評判だけを0点に戻すと、<b>'+int(v[I.cWouldJoin])+' 人</b>が許可され、既に相手がいる <b>'+int(v[I.cWouldPlay])+' 人</b>がゲームに参加できる。</p>'+
  note('各人を1人ずつ仮に再判定し、本人と他候補の判断を固定した値。実際の投資・評判は変えない。現在の戦略と評判のずれには、観察後の戦略変更や行動エラーも含まれる。'));
  const [acc,base,balanced]=accuracy(v).map(x=>x==null?'—':fmt(x,2)+'%');
@@ -824,18 +931,23 @@ function inspect(g){
  if(!w.t){
    modal('集団 '+idx(id),lead+'<p>候補　'+ids(N).filter(i=>w.place[i]===g).map(i=>'#'+idx(i+1)+(w.c[i]?' 協力者':' 非協力者')).join('　')+'</p>');return
  }
- const team=ids(w.count[g]).map(i=>w.list[M*g+i]),label=i=>'#'+idx(i+1);
- let body=tab(['候補','戦略','区分','本人','集団','ゲーム','個人利得'],team.map(i=>[label(i),w.beforeC[i]?'協力':'非協力',w.fresh[i]?'新規':'在籍',w.choice[i]?'希望':'辞退',!w.checked[i]?'選別なし':w.allow[i]?'許可':'不許可',w.action[i]===1?'投資':w.action[i]===0?'投資せず':w.choice[i]&&w.allow[i]?'単独':'不参加',signed(w.reward[i],3)]));
- let matrix=tab(['観察者 ↓　相手 →',...team.map(label),'本人の閾値','許可の閾値'],team.map((x,i)=>[label(x),...team.map((y,j)=>{
+ const team=ids(w.count[g]).map(i=>w.list[M*g+i]),label=i=>'#'+idx(w.lastIdentity[i]);
+ const dest=i=>w.inGroup[i]>=0&&w.choice[i]&&w.allow[i]?w.inGroup[i]:-1;
+ const link=g=>g<0?'無所属':'<button class="text" data-g="'+g+'">集団 '+idx(w.lastId[g])+' ↗</button>';
+ const arrived=team.filter(i=>w.entered[i]).map(i=>label(i)+'　'+(w.isNew[i]?'新しい個人':link(w.prev[i]))+' から');
+ const left=ids(N).filter(i=>w.prev[i]===g&&dest(i)!==g).map(i=>label(i)+'　'+link(dest(i))+' へ');
+ const traffic='<div class="traffic"><div><b class="incoming">加入　'+arrived.length+'</b>'+arrived.map(x=>'<div>'+x+'</div>').join('')+'</div><div><b class="outgoing">離脱　'+left.length+'</b>'+left.map(x=>'<div>'+x+'</div>').join('')+'</div></div>';
+ let body=tab(['候補','戦略','区分','本人','集団','ゲーム','個人利得'],team.map(i=>[label(i),w.beforeC[i]?'協力':'非協力',w.isNew[i]?'初回':w.entered[i]?'加入':w.fresh[i]?(dest(i)===g?'再加入':'応募'):'在籍',w.choice[i]?'希望':'辞退',!w.checked[i]?'選別なし':w.allow[i]?'許可':'不許可',w.action[i]===1?'投資':w.action[i]===0?'投資せず':w.choice[i]&&w.allow[i]?'単独':'不参加',signed(w.reward[i],3)]));
+ let matrix=tab(['観察者 ↓　相手 →',...team.map(label),'参加閾値','他候補の許可閾値の計'],team.map((x,i)=>[label(x),...team.map((y,j)=>{
    let u=g*M*M+i*M+j,z=w.read[u];return i===j?'・':z===9?'不明':'<span class="'+cls(z)+'">'+signed(z,0)+'</span>'+(w.src[u]===2?' 伝':'')+'<small> ('+w.lag[u]+')</small>'
- }),w.l[x],w.k[x]]));
+ }),w.entrantMin[x],int(w.groupMin[x])]));
  const n=team.length-1;
  const cutoffs=tab(['候補','他者への平均点','参加閾値','本人の差','他者からの平均点','許可閾値の平均','集団の差'],team.map(i=>{
    if(!n)return [label(i),'—','—','—','—','—','—'];
    let checked=w.checked[i];
    return [label(i),fmt(w.req[i]/n,3),int(w.entrantMin[i]),signed((w.req[i]-n*w.entrantMin[i])/n,3),fmt(w.jud[i]/n,3),checked?fmt(w.groupMin[i]/n,3):'選別なし',checked?signed((w.jud[i]-w.groupMin[i])/n,3):'—']
  }));
- modal('集団 '+idx(id),'<div class="prose">'+lead+'<h3>希望、許可、実際の投資</h3>'+body+
+ modal('集団 '+idx(id),'<div class="prose">'+lead+traffic+'<h3>希望、許可、実際の投資</h3>'+body+
  '<p>個人利得はその回の分配から本人の投資を引いた額。選別などの費用は集団から引く。'+(w.p.individual?'個人の模倣にも、候補で等分した費用を反映する。':'')+'</p>'+
  '<h3>平均点と判断の基準との差</h3>'+cutoffs+'<p>本人の差は他者への平均点から参加閾値を引いた値。集団の差は候補への平均点から許可閾値の平均を引いた値。差が0以上で通る。選別しない場合は全員に許可する。情報がなければ設定した未知の評価を使う。差の判定には丸める前の値を用いる。</p>'+
  '<h3>参加を決める直前の私的評判</h3>'+matrix+'<p>行の人が列の人につけた点数。括弧内は記録からの経過回数。「伝」はゴシップ。本人は行の平均と自分の参加閾値を比べる。集団は列の平均と、本人を除く候補の許可閾値の平均を比べる。ともに等号を含む。</p>'+
@@ -851,6 +963,8 @@ $('settings').onclick=()=>{
  block=(s,t,id='')=>'<section '+(id?'id="'+id+'"':'')+'><h3>'+s+'</h3><div class="fields">'+t+'</div></section>';
  modal('シミュレーション設定','<form id="edit">'+block('社会と模倣',
  field('seed','乱数シード',1,0,2147483600)+sel('initial','初期の協力者',{seed:'偶数シードで全員、奇数で0人',c:'全員',d:'0人',half:'50人（説明用）'})+sel('mode','集団の変化',modes)+sel('h','模倣間隔',{10:'10回',20:'20回',40:'40回'})+sel('reset','私的評判',mem)+field('move','移動確率','any')+field('b','公共財の倍率',.01,1,5)+field('beta','個人の模倣強度',.1,0,10)+field('mu','個人の再抽選確率','any'))+
+ block('個人の交代',field('replace','世代末の交代確率','any')+sel('arrival','新しい個人の戦略',{inherit:'模倣後の戦略と閾値を継承',external:'外部から抽選（協力50%）'}))+
+ '<p class="units">交代した人は無所属で始まり、過去の評判を持たない。0で個人を固定。</p>'+
  '<h3>初期の集団数　<span id="mixTotal"></span></h3><div class="fields mix">'+codes.map((s,i)=>field('n'+i,s,1,0,20,p.mix[i])).join('')+'</div>'+
  '<div class="btns">'+['各5','全てなし','在籍 1','在籍 10','在籍 19','全て在籍'].map((s,i)=>'<button type="button" data-mix="'+i+'">'+s+'</button>').join('')+'</div>'+
  block('規則をまねる設定',sel('den','模倣に使う純利得',{cap:'定員・ラウンドあたり',person:'延べ実参加者あたり'})+field('bg','集団の模倣強度',.1,0,40)+field('mg','規則の再抽選確率','any'),'copySet')+
@@ -891,7 +1005,7 @@ $('longrun').onclick=()=>{
  const fresh=n=>{close();reset(w.p);run(n,n-200000)};
  $('shortTerm').onclick=()=>fresh(400000);$('extended').onclick=()=>fresh(1600000)
 };
-$('help').onclick=()=>modal('指標の読み方','<article class="prose">'+
+$('help').onclick=()=>modal('指標の読み方','<article class="prose"><h3>現在のグラフ</h3><p>'+chartNote+' 数値は右端の区間。下の小グラフも同じ期間の候補間の情報を示す。既知率には0点を含み、悪評率は既知のうち負の割合。累積は測定開始から集計する。</p><h3>盤面の読み方</h3><p>上部の協力者数は全100人が対象。総投資人数には非協力者の誤投資を含む。盤面は1本が候補1人。規則の色は協力者、灰色は非協力者。塗りつぶしはゲーム参加、枠だけなら不参加。出入りでは緑が加入、灰色が継続、下の橙の印が離脱。横線は判定後の空席。移籍は両方に含む。人数は当期の判断時点、純利得は当期の合計。</p><h3>新しい個人</h3><p>既定の100人は入れ替わらない。交代を有効にすると、世代末の模倣後に各人を独立に交代させる。新しいIDは所属を持たず、本人と他人の双方の記録を消す。継承では戦略と閾値を維持。外部では協力確率50%、2つの閾値を−6から6の整数から独立一様に引く。どちらも探索条件。</p>'+
  '<h3>同じ社会で有利な選別規則を比べる</h3><p>100人、各集団の定員は5人。初回表示は基本条件で100回進めた1社会。「初期状態に戻す」で0回から観察できる。条件を選び直すと記録を消して初期配置に戻る。集団の枠を押すと候補ごとの情報、本人の参加希望と集団の判断を確認できる。</p>'+
  '<h3>1回の順序</h3><p>在籍者の移動と空席への再配分を行い、候補全員が本人の希望と集団の許可を同時に判定する。規則は選別なし、加入時のみ、在籍中のみ、両方の4種類。本人はどの規則でも毎回判断する。両方の条件を満たした人が2人以上いれば投資する機会を得る。1人だけなら在籍は続く。</p>'+
  '<p>協力者は1、非協力者は0を投資する意図を持つ。実際の投資総額に倍率を掛けて参加者で等分する。個人の利得は分配額から自身の投資額を引く。集団の粗利得は（倍率 − 1）× 実際の投資件数。ここから選別、追放、ゴシップの費用を引くと純利得になる。在籍の不許可は本人も辞退した場合を含む。</p>'+
@@ -901,7 +1015,7 @@ $('help').onclick=()=>modal('指標の読み方','<article class="prose">'+
  '<h3>比べるときの注意</h3><p>規則ごとの純利得は、実際にその規則を使った延べ集団回数で割って100倍する。集団の構成が変わると、規則を採用した時期にも差がつく。差の基準は変更可能。グラフは区間ごとに分母から再集計する。表示幅を超えた場合は隣り合う区間をまとめる。</p>'+
  '<p>基本条件は誤り、費用、ゴシップが0。費用ありは選別と追放が各0.01、送信が0.001。低エラーは認知と投資失敗が各1%、誤投資0。設定は比較用。設立・消滅は既存の別実験を持ち越しモデルに組み込んだ探索条件。</p></article>');
 function save(name,blob){
- let url=URL.createObjectURL(blob),a=document.createElement('a');a.download='membership13_'+w.p.seed+'_'+w.start+'-'+w.t+'_'+name;a.href=url;a.click();setTimeout(()=>URL.revokeObjectURL(url),15000)
+ let url=URL.createObjectURL(blob),a=document.createElement('a');a.download='membership14_'+w.p.seed+'_'+w.start+'-'+w.t+'_'+name;a.href=url;a.click();setTimeout(()=>URL.revokeObjectURL(url),15000)
 }
 function num(x){return x==null?'':+x.toFixed(9)}
 function exportData(type){
@@ -922,18 +1036,19 @@ function exportData(type){
 }
 $('download').onclick=()=>{
  modal('測定結果と設定を保存','<div class="prose"><h3>'+range()+'</h3><div class="btns">'+['規則別の集計','時系列','集団別の集計'].map((s,i)=>'<button data-export="'+['total','series','groups'][i]+'" '+(!since()?'disabled':'')+'>'+s+' CSV</button>').join('')+'</div>'+
- '<p>各CSVにシード、条件、測定範囲を含む。集団別は集団と規則の組ごとに1行。時系列はグラフの各区間に対応する。分母がない率・利得差は空欄。exposure は延べ集団回数、net は累積純利得、net_100 は100回換算、net_diff_100 は基準との差。cAll は全体の延べ協力者数、cPlay はゲームに参加した延べ協力者数、cInvest と dInvest は各戦略の実際の投資数。行に記録する戦略は模倣前のもの。</p>'+
+ '<div class="btns"><button id="exportMoves">出入り CSV</button><button id="exportWhole">社会全体 CSV</button></div><details><summary>収録項目</summary><p>各CSVにシード、条件、測定範囲を含む。集団別は集団と規則の組ごとに1行。時系列は画面の再集計前の最小区間に対応する。分母がない率・利得差は空欄。exposure は延べ集団回数、net は累積純利得、net_100 は100回換算、net_diff_100 は基準との差。cAll は全体の延べ協力者数、cPlay はゲームに参加した延べ協力者数、cInvest と dInvest は各戦略の実際の投資数。行に記録する戦略は模倣前のもの。</p></details>'+
  '<h3>同じ試行を再生する</h3><div class="btns"><button id="recipe">設定と区間を保存</button><button id="readRecipe">設定を読み込む</button><input id="jsonFile" type="file" accept=".json" hidden></div><p id="recipeStatus"></p><p>この端末で計算する。設定を読み込むと現在の測定を終了し、最初から同じ区間まで進める。</p></div>');
+ $('exportMoves').disabled=!since();$('exportWhole').disabled=!w.snapshots.length;$('exportMoves').onclick=$('flowCSV').onclick;$('exportWhole').onclick=$('allCSV').onclick;
  for(let b of $('content').querySelectorAll('[data-export]'))b.onclick=()=>exportData(b.dataset.export);
- $('recipe').onclick=()=>save('run.json',new Blob([JSON.stringify({version:13,settings:w.p,start:w.start,end:w.t},null,2)],{type:'application/json'}));
+ $('recipe').onclick=()=>save('run.json',new Blob([JSON.stringify({version:14,settings:w.p,start:w.start,end:w.t},null,2)],{type:'application/json'}));
  $('readRecipe').onclick=()=>$('jsonFile').click();
  $('jsonFile').onchange=async function(){
    try{
      if(!this.files[0]||this.files[0].size>8192)throw Error();
      let {version,settings,start,end}=JSON.parse(await this.files[0].text());
-     if(version!==13||!Number.isInteger(start)||start<1||!Number.isInteger(end)||end<0||end>5000000||start>end+1||!Array.isArray(settings.mix)||Object.keys(settings).length!==Object.keys(defaults).length||Object.keys(defaults).some(k=>typeof settings[k]!==typeof defaults[k]))throw Error();
+     if(version===13){settings.replace=0;settings.arrival='inherit'}if(![13,14].includes(version)||!Number.isInteger(start)||start<1||!Number.isInteger(end)||end<0||end>5000000||start>end+1||!Array.isArray(settings.mix)||Object.keys(settings).length!==Object.keys(defaults).length||Object.keys(defaults).some(k=>typeof settings[k]!==typeof defaults[k]))throw Error();
      const cfg=config(settings);preset=-1;close();reset(cfg);if(end>0)run(end,start-1)
-   }catch(e){$('recipeStatus').textContent='第13版で保存した設定ファイルを選択してください。'}
+   }catch(e){$('recipeStatus').textContent='第13版か第14版で保存した設定ファイルを選択してください。'}
  }
 };
 reset({},100);choose('profit');
