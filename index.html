@@ -219,7 +219,8 @@ const names=('exposure cAll cCandidate players cPlay cEntry cStay cInvest dInves
 'directKnown directRight heardKnown heardRight cFloor dFloor signDisagree judgePairs ageTotal cWish dWish cAllowed dAllowed cJoined dJoined '+
 'cFalseOld cFalseOther dFalseOld dFalseOther cChecked dChecked cDeniedEntry cDeniedStay cDirectNeg cHeardNeg dDirectPos dHeardPos '+
 'cDirect cHeard dDirect dHeard cAfterSwitch dAfterSwitch cEntryInvest cStayInvest dEntryInvest dStayInvest '+
-'possiblePairs bothPos bothNeg bothZero cJudgePairs dJudgePairs cBothNeg dBothPos').split(' ');
+'possiblePairs bothPos bothNeg bothZero cJudgePairs dJudgePairs cBothNeg dBothPos '+
+'endPos endNeg endZero stayFourN stayFourWish stayFourOk staySomeN staySomeWish staySomeOk').split(' ');
 const I=Object.fromEntries(names.map((k,i)=>[k,i])), L=names.length;
 const vec=()=>new Float64Array(L),pool=n=>Array.from({length:n},vec);
 function add(a,b){for(let j=0;j<L;j++)a[j]+=b[j];return a}
@@ -436,6 +437,11 @@ class World{
         }
       }
       const known=plus+minus+zero,pairs=known*(known-1)/2,pp=plus*(plus-1)/2,mm=minus*(minus-1)/2;
+      v[I.endPos]+=plus*(known-1);v[I.endNeg]+=minus*(known-1);v[I.endZero]+=zero*(known-1);
+      if(c[x]&&!fresh[x]&&checked[x]&&known===4){
+        let start=minus===4?I.stayFourN:I.staySomeN;
+        v[start]++;v[start+1]+=choice[x];v[start+2]+=choice[x]&&allow[x];
+      }
       v[I.possiblePairs]+=(m-1)*(m-2)/2;
       v[I.bothPos]+=pp;v[I.bothNeg]+=mm;v[I.bothZero]+=zero*(zero-1)/2;
       v[c[x]?I.cJudgePairs:I.dJudgePairs]+=pairs;v[c[x]?I.cBothNeg:I.dBothPos]+=c[x]?mm:pp;
@@ -551,7 +557,7 @@ const presets=[
 const metrics={
  profit:['規則ごとの純利得','基準との差','規則ごとの粗利得','規則ごとの費用'],
  coop:['個体数と投資人数','新規・在籍の協力者','協力者の参加過程'],
- info:['評判の保有と誤り','情報源の内訳','評判別の投資率','協力者の不許可','戦略の判別力','評価の一致と情報量','一致の内訳','誤った評価の一致'],
+ info:['評判の保有と誤り','情報源の内訳','評判別の投資率','協力者の不許可','戦略の判別力','評価の一致と情報量','一致の内訳','誤った評価の一致','在籍協力者の許可率'],
  groups:['規則別の集団数','存在・成立・空の集団']
 };
 let w,chart='profit',view=0,active=false,goal=0,cut=0,track=0,stamp=0,carry=0,lastDraw=0,hover=-1,plate='',blueprint='',notice='',preset=0;
@@ -646,12 +652,12 @@ function board(){
 const palette=['#007a6c','#4266bc','#d15a25','#9549a6'];
 function describe(){
  const byRule=chart==='profit'||chart==='groups'&&!view;
- let labels=byRule?codes:chart==='coop'?[['協力者','参加した協力者','協力者の投資','誤投資'],['新規の協力者','在籍中の協力者'],['協力者','参加希望','希望かつ許可','実参加']][view]:chart==='info'?[['情報あり','協力者に悪評','非協力者に良評'],['直接観察','ゴシップ','不明'],['良評','悪評','既知の0点','不明'],['希望したが不許可','悪評を0にすると参加'],['正答率','全て非協力と推定','均衡正答率'],['2人とも既知','既知のうち一致','協力者に2人とも悪評'],['良評同士','悪評同士','0点同士','不一致'],['協力者に2人とも悪評','非協力者に2人とも良評']][view]:['総集団数','ゲーム成立','在籍者なし'];
+ let labels=byRule?codes:chart==='coop'?[['協力者','参加した協力者','協力者の投資','誤投資'],['新規の協力者','在籍中の協力者'],['協力者','参加希望','希望かつ許可','実参加']][view]:chart==='info'?[['情報あり','協力者に悪評','非協力者に良評'],['直接観察','ゴシップ','不明'],['良評','悪評','既知の0点','不明'],['希望したが不許可','悪評を0にすると参加'],['正答率','全て非協力と推定','均衡正答率'],['2人とも既知','既知のうち一致','協力者に2人とも悪評'],['良評同士','悪評同士','0点同士','不一致'],['協力者に2人とも悪評','非協力者に2人とも良評'],['4人とも悪評','その他の評価']][view]:['総集団数','ゲーム成立','在籍者なし'];
  let unit=chart==='profit'?'1集団100回あたり':chart==='coop'||chart==='info'&&view===3?'人 / 回':chart==='groups'?'集団 / 回':'割合（%）';
  const text=chart==='profit'?(view===1?'基準は「'+codes[ref()]+'」。比較する規則の一方がない区間に差は表示しない。':'各区間内にその規則を使った集団の平均。規則がない区間は線を切る。'):
  chart==='coop'?['協力者には不参加も含む。実参加と協力者の投資は行動エラーがない場合に重なる。','ゲームに参加した協力者を当期の新規候補と在籍者に分けた。','本人の参加希望と集団の許可がそろっても、相手がいなければゲームは成立しない。'][view]:
  chart==='groups'?(w.p.mode==='fixed'?'規則を固定しているため採用数は一定。「設定」で模倣または設立・消滅を選べる。':w.p.mode==='copy'?'集団は20のまま、各規則の採用数が変化する。切り替えは次の回から有効。':'新設と消滅で総数も変わる。区間内の各回に存在した集団の平均数。'):
- ['情報ありは全候補間の割合。誤りは各戦略への既知の評判を分母とする。','直接観察を優先し、観察していない場合のみ最後のゴシップを使う。','判定前の評判別に、実際にゲームに参加した相手の投資を集計。','協力者のうち本人が希望して不許可となった人数と、個別の仮想判定で参加できる人数。','正負がついた相手のみ。均衡正答率は協力者と非協力者の正答率を同じ重みで平均する。片方でも欠ける区間は算出しない。','同じ候補への2人の評価を比較する。一致は2人とも既知の組が分母。協力者への悪評の一致は相手が協力者の組に限る。','同じ候補を知る2人の評価を正・負・0に分ける。情報がない人を含む組は除く。','同じ相手を知る2人の判定前の評価を、相手の現在の戦略と照らし合わせる。'][view];
+ ['情報ありは全候補間の割合。誤りは各戦略への既知の評判を分母とする。','直接観察を優先し、観察していない場合のみ最後のゴシップを使う。','判定前の評判別に、実際にゲームに参加した相手の投資を集計。','協力者のうち本人が希望して不許可となった人数と、個別の仮想判定で参加できる人数。','正負がついた相手のみ。均衡正答率は協力者と非協力者の正答率を同じ重みで平均する。片方でも欠ける区間は算出しない。','同じ候補への2人の評価を比較する。一致は2人とも既知の組が分母。協力者への悪評の一致は相手が協力者の組に限る。','同じ候補を知る2人の評価を正・負・0に分ける。情報がない人を含む組は除く。','同じ相手を知る2人の判定前の評価を、相手の現在の戦略と照らし合わせる。','在籍中に選別を受け、参加を希望した協力者のうち、他の4人全員に情報がある場合の許可率。'][view];
  return {labels,unit,text,colors:byRule?colors:palette}
 }
 function accuracy(v){
@@ -665,6 +671,7 @@ function values(b){
  if(chart==='coop')return [[b.pop,v[I.cPlay],v[I.cInvest],v[I.dInvest]],[v[I.cEntry],v[I.cStay]],[b.pop,v[I.cWish],v[I.cJoined],v[I.cPlay]]][view].map(x=>x/n);
  if(view===5)return [ratio(100*v[I.judgePairs],v[I.possiblePairs]),ratio(100*(v[I.judgePairs]-v[I.signDisagree]),v[I.judgePairs]),ratio(100*v[I.cBothNeg],v[I.cJudgePairs])];
  if(view===6)return ['bothPos','bothNeg','bothZero','signDisagree'].map(k=>ratio(100*v[I[k]],v[I.judgePairs]));
+ if(view===8)return ['Four','Some'].map(k=>ratio(100*v[I['stay'+k+'Ok']],v[I['stay'+k+'Wish']]));
  if(view===7)return [ratio(100*v[I.cBothNeg],v[I.cJudgePairs]),ratio(100*v[I.dBothPos],v[I.dJudgePairs])];
  if(view===4)return accuracy(v);
  if(view===3)return [v[I.cDenied]/n,v[I.cWouldPlay]/n];
@@ -766,8 +773,15 @@ function reputation(){
  set('baseline','<p>正負のついた評判で現在の戦略を判別すると正答率は <b>'+acc+'</b>。同じ相手を全て非協力者と見なす場合は <b>'+base+'</b>。協力者と非協力者を同じ重みで評価した均衡正答率は <b>'+balanced+'</b>。</p>');
  if($('agreement').open){
    let k=v[I.judgePairs];
+   const expected=k?100*['endPos','endNeg','endZero'].reduce((s,m)=>s+(v[I[m]]/(2*k))**2,0):null;
+   const parts=['Four','Some'].map((q,i)=>{
+    let n=v[I['stay'+q+'N']],y=v[I['stay'+q+'Wish']],ok=v[I['stay'+q+'Ok']];
+    return [i?'その他の評価':'4人とも悪評',int(n),int(y),int(y-ok),int(ok),pct(ok,y,2)]
+   });
    set('paired',tab(['2人とも既知','うち一致','良評同士','悪評同士','0点同士','不一致'],[[pct(k,v[I.possiblePairs]),pct(k-v[I.signDisagree],k),...['bothPos','bothNeg','bothZero','signDisagree'].map(j=>pct(v[I[j]],k))]])+
-    '<p>同じ相手を2人とも知る延べ '+int(k)+' 組で、評判の符号を比較する。うち相手が協力者の組では <b>'+pct(v[I.cBothNeg],v[I.cJudgePairs])+'</b> がともに悪評、非協力者の組では <b>'+pct(v[I.dBothPos],v[I.dJudgePairs])+'</b> がともに良評。評判の一致と、現在の戦略を見分けられるかは別々に読む。</p>')
+    '<p>同じ相手を2人とも知る延べ '+int(k)+' 組で、評判の符号を比較する。うち相手が協力者の組では <b>'+pct(v[I.cBothNeg],v[I.cJudgePairs])+'</b> がともに悪評、非協力者の組では <b>'+pct(v[I.dBothPos],v[I.dJudgePairs])+'</b> がともに良評。同じ正・負・0の比率で独立に2回評価すると、一致率は '+(k?fmt(expected)+'%':'—')+' になる。</p>'+
+    '<h3>在籍する協力者は参加を許可されたか</h3>'+tab(['他の4人の評価','選別された協力者','うち参加希望','希望し不許可','希望し許可','希望者の許可率'],parts)+
+    '<p>在籍者を選別する集団で、他の4人が全員その人の評判を持つ場合を数える。規則を絞るとその規則だけを集計する。許可には評価の点数と閾値の両方が影響する。</p>')
  }
  if(!$('sources').open)return;
  let source=(k,n)=>[n,...['c','d'].map(s=>pct(v[I[s+k+(s==='c'?'Neg':'Pos')]],v[I[s+k]])),pct(v[I[k.toLowerCase()+'Right']],v[I[k.toLowerCase()+'Known']])];
