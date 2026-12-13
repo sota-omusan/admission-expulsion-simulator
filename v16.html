@@ -1,0 +1,1218 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0d252e">
+<link rel="icon" href="data:,">
+<title>Admission and Expulsion</title>
+<style>
+:root{--paper:#eef2f1;--ink:#132c33;--muted:#536b72;--line:#d4dfdd;--stage:#0d252e;--green:#087766;--blue:#41678e;--aqua:#5fdcc6;--orange:#ff9050;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Avenir Next","Hiragino Sans","Yu Gothic",system-ui,sans-serif;font-variant-numeric:tabular-nums;-webkit-text-size-adjust:100%}
+main{margin:clamp(14px,5vh,64px) auto 18px;width:min(1180px,calc(100% - 64px),max(950px,158vh - 116px));display:grid;grid-template-columns:1.43fr 1fr;align-items:center;gap:clamp(18px,3vw,50px)}
+h1,h2,p{margin:0}
+button,input,select{font:inherit;font-weight:600;color:inherit;border:1px solid #b5c6c5;background:#fff;border-radius:10px;min-height:44px;min-width:0;padding:0 12px}
+button,select{touch-action:manipulation;cursor:pointer;white-space:nowrap}
+button{display:inline-flex;align-items:center;justify-content:center;gap:6px}
+button:hover,select:hover{background:#e4eeeb}
+button:active{transform:translateY(1px)}
+button:disabled{opacity:.58;cursor:default}
+:focus-visible{outline:3px solid #4882b8;outline-offset:3px}
+[hidden]{display:none!important}
+.stage{color:#edf5f4;background:var(--stage);border-radius:22px;overflow:hidden;box-shadow:0 10px 25px #112c3310}
+header,.clock,.key,#guide,.footer,.top,.sub,.jumpRow{display:flex;align-items:center}
+header,.top,.sub,.footer{justify-content:space-between}
+header{padding:19px 24px 13px;gap:8px}
+h1{font-size:clamp(18px,1.55vw,24px);letter-spacing:.04em;font-weight:650}
+.clock{gap:13px;font-weight:500;letter-spacing:.03em}
+#phase{color:#9aebd9;text-align:right}
+#phase:before{content:"";display:inline-block;height:.9em;border-left:1px solid #436069;margin-right:13px;vertical-align:-.05em}
+#world,#plot{width:100%;height:auto;display:block}
+#world{user-select:none;touch-action:manipulation;outline-offset:-3px;aspect-ratio:660/583}
+#world text,#plot text{font-family:inherit;font-variant-numeric:tabular-nums;pointer-events:none}
+#world [data-i]{cursor:pointer}
+.key{min-height:53px;justify-content:center;font-size:13px;color:#d7e6e4;padding:0 12px 5px}
+#guide{gap:22px}
+#guide span{white-space:nowrap;display:inline-flex;align-items:center;gap:8px}
+.circle,.diamond{display:inline-block;width:11px;height:11px;background:var(--aqua);border-radius:50%}
+.diamond{background:var(--orange);width:10px;height:10px;border-radius:1px;transform:rotate(45deg)}
+#tracking{padding:0 12px;border:none;background:transparent;color:#ffe19a;font-size:inherit}
+#tracking:after{content:"×";font-size:17px;margin-left:7px}
+.side{min-width:0;display:flex;flex-direction:column;gap:18px}
+.controls{display:grid;grid-template-columns:1fr 1fr 1fr 46px;align-items:center;gap:8px}
+.controls>*{height:46px;padding:0 8px}
+.controls svg{width:18px;height:18px;fill:currentColor}
+#reset svg{width:21px;height:21px}
+.primary,nav button[aria-pressed=true]{background:var(--ink);color:white;border-color:var(--ink)}
+.primary:hover,nav button[aria-pressed=true]:hover{background:#234750}
+#speed{font-size:14px;text-align:center;text-align-last:center;padding-inline:3px}
+.record{border-radius:18px;background:#fcfefd;border:1px solid var(--line);padding:20px 22px 14px}
+nav{display:flex;border:1px solid #b5c6c5;border-radius:10px;overflow:hidden}
+nav button{flex:1 1 50%;border:0;border-radius:0;padding:0 4px;color:#465e66;background:transparent}
+.stats{display:grid;grid-template-columns:1fr 1fr;margin:26px 0 15px}
+.stats>div{display:grid;gap:6px}
+.stats span{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600}
+.stats span:before{content:"";width:19px;border-top:3px solid}
+.invest{color:var(--green)}
+.coop{color:var(--blue);padding-left:10px}
+.coop span:before{border-top:2px dashed}
+.stats p{display:flex;align-items:baseline;gap:6px;line-height:1.05}
+.stats strong{font-size:clamp(36px,3.2vw,48px);font-weight:600;letter-spacing:-.03em}
+#range{padding-top:12px;text-align:right;color:var(--muted);font-size:12px;line-height:1.55}
+#pay{min-height:268px;display:flex;flex-direction:column;justify-content:space-evenly}
+.sub{margin:20px 0 14px;gap:12px}
+.sub b{font-size:14px}
+small,.calc,.note{color:var(--muted);font-size:13px;line-height:1.7}
+.payrow{display:grid;grid-template-columns:65px 1fr 65px;align-items:center;gap:8px;min-height:39px;font-size:13px}
+.payrow div{background:#e5eceb;border-radius:3px;overflow:hidden;height:12px}
+.payrow i{display:block;background:var(--green);height:100%}
+.payrow strong{text-align:right;font-size:16px;font-weight:600}
+.calc{margin-top:16px}
+.footer{margin-top:-12px;gap:5px}
+.interval{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:13px;white-space:nowrap}
+#interval{min-height:36px;border-color:#c0cecc;padding:0 4px;color:var(--ink);background:transparent}
+#interval:hover{background:#e4eeeb}
+@media(max-width:385px){.footer{gap:2px}.footer .minor,.interval{font-size:12px;gap:3px;padding:0}#interval{padding:0 1px}}
+.minor{background:transparent;border:none;padding:0 5px;color:var(--muted);font-size:13px;font-weight:500}
+.minor:hover{background:transparent;text-decoration:underline}
+dialog{border:0;box-shadow:0 12px 70px #0d252e32;border-radius:18px;color:var(--ink);padding:18px 24px 26px;max-height:85dvh;width:min(500px,94vw);font-size:14px;line-height:1.8}
+dialog::backdrop{background:#051e2788}
+dialog p{margin:12px 0}
+.top button{padding:0;width:44px;border:none;background:transparent;font-size:24px}
+dl{border-block:1px solid var(--line);padding:17px 0;display:grid;grid-template-columns:4em 1fr;gap:12px 6px}
+dt{font-weight:650}dd{margin:0}
+a{color:var(--green)}
+#jump{width:min(365px,94vw)}
+.jumpRow{gap:10px;margin-top:12px}
+.jumpRow input{flex:1;font-size:17px}
+@media(min-width:901px) and (max-height:710px){main{margin-top:10px;width:min(960px,calc(100% - 52px))}.stats{margin:17px 0 6px}header{padding:13px 18px 6px}.key{min-height:43px}}
+@media(max-width:1000px){.controls{gap:6px;grid-template-columns:1fr 1fr 1fr 43px;font-size:13px}.controls>*{padding-inline:4px}.record{padding:15px}.stats span{font-size:12px}.stats{margin:18px 0 10px}.stats span:before{width:15px}#speed{font-size:13px}}
+@media(max-width:900px){main{width:min(560px,100%);display:flex;flex-direction:column;align-items:stretch;margin:0 auto 18px;gap:12px}.stage{border-radius:0 0 18px 18px}header{padding:14px 17px 7px}.clock{font-size:13px;gap:9px}#phase:before{margin-right:9px}.side{padding:0 12px;gap:12px}.key{font-size:12px;min-height:41px;padding:0 5px 3px}#guide{gap:14px}#guide span{gap:6px}.controls>*{height:44px}.record{padding:12px 15px 10px}.stats strong{font-size:34px}#range{padding-top:5px}#pay{min-height:245px}.sub{margin-top:12px}.footer{margin-top:-7px}}
+@media(max-width:375px){#guide{gap:9px}.key,.stats span{font-size:11px}.stats span{gap:5px}.coop{padding-left:0}.controls{font-size:12px;gap:4px}.record{padding-inline:10px}nav button{font-size:12px}.controls svg{width:15px}#speed{font-size:12px}.clock{font-size:12px}.circle,.diamond{width:9px;height:9px}.payrow{grid-template-columns:55px 1fr 61px}.payrow strong{font-size:14px}}
+
+
+#guide{gap:17px}
+#guide span{gap:6px}
+#tracking{min-height:36px;padding:0 3px;white-space:normal}
+#phase{font-weight:500}
+.scale{display:flex;justify-content:space-between;margin:0 73px 0 73px;font-size:11px;line-height:1;color:var(--muted)}
+.scale span{transform:translateX(-50%)}
+.scale span+span{transform:translateX(50%)}
+.asof{display:flex;justify-content:space-between;gap:6px;color:var(--muted);font-size:12px;margin-top:16px}
+.stats{margin-top:18px}
+.coop{padding-left:0}
+.invest{padding-left:10px}
+#help dl{grid-template-columns:6.8em 1fr;line-height:1.55}
+#help dt{color:var(--green)}
+#help details summary{cursor:pointer;font-weight:600;padding:8px 0}
+#help details[open] p{margin:6px 0 10px}
+#help table{width:100%;border-collapse:collapse;font-size:13px}
+#help th,#help td{text-align:center;padding:4px 2px;border-bottom:1px solid var(--line)}
+#help th:first-child{text-align:left}
+#help .note{margin:9px 0 15px}
+#help .top{position:sticky;top:-18px;background:white}
+@media(max-width:430px){h1{font-size:17px}.asof{font-size:11px}.clock{font-size:12px}#tracking{font-size:12px}#help{padding:12px 16px 18px}#help dl{grid-template-columns:6.2em 1fr;font-size:13px}#guide{gap:12px;font-size:11px}#help .top{top:-12px}}
+@media(max-width:375px){header{padding-inline:12px}.clock{gap:5px;font-size:11px}#phase:before{margin-right:5px}h1{font-size:15px}.asof{font-size:10px}#tracking{font-size:11px}#guide{gap:8px;font-size:10px}#guide span{gap:3px}.scale{margin:0 69px 0 63px}}
+
+/* The editor stays off the board until requested. */
+#open[data-edited]{color:var(--green);font-weight:650;text-decoration:underline;text-underline-offset:3px}
+#invalidLink{color:#96381f;font-size:13px;margin:0}
+#settings{width:min(462px,96vw);padding:0 22px;line-height:1.35}
+#settings .top{position:sticky;top:0;background:white;padding:10px 0 9px;z-index:1}
+#settings h2{font-size:21px;margin-right:auto}
+#settings #model{font-size:14px;color:var(--green);padding:0 10px}
+#settings #model:hover,#settings #closeSettings:hover{background:var(--paper)}
+#settings #closeSettings{margin-right:-9px}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px}
+.fields label{display:grid;align-content:end;gap:5px;min-width:0}
+.fields label,.shifts th{font-size:13px;font-weight:550;color:var(--muted)}
+#settings input,#settings select{width:100%;min-height:39px;padding-inline:9px;font-size:16px;line-height:1.2;font-weight:500}
+.shifts{margin-top:20px;width:100%;border-collapse:collapse;table-layout:fixed;border-top:1px solid var(--line)}
+.shifts th{text-align:left;vertical-align:bottom;padding:15px 0 1px}
+.shifts tbody th{padding:6px 0 0;vertical-align:middle}
+.shifts td,.shifts th+th{padding-left:10px}
+.shifts td{padding-top:6px}
+#settings .note{margin:7px 0 13px;font-size:12px}
+.actions{display:flex;gap:12px;justify-content:space-between;position:sticky;bottom:0;background:white;padding:12px 0 18px;border-top:1px solid var(--line)}
+.actions button{flex:1;min-width:0;padding-inline:4px}
+#settings #model{width:auto}
+@media(max-width:375px){.actions{gap:6px}.actions button{font-size:13px}}
+#settings input,#settings select{scroll-margin-block:86px}
+@media(max-width:430px){
+  #settings{padding:0 15px;max-height:93dvh}
+  #settings .top{padding:5px 0 8px}
+  #settings .fields{gap:10px}
+  .fields label,.shifts th{font-size:12px}
+  .shifts{margin-top:15px}
+  .shifts th{padding-top:10px}
+  .shifts td,.shifts th+th{padding-left:5px}
+  #settings input,#settings select{padding-inline:6px;min-height:40px}
+  .actions{padding:10px 0}
+  .footer{gap:3px}
+  .footer .minor{padding-inline:1px}
+}
+@media(max-width:345px){
+  .footer .minor,.interval{font-size:11px}
+  .interval{gap:3px}
+  .shifts th{font-size:11px}
+}
+
+</style>
+</head>
+<body>
+<main>
+<section class="stage" aria-labelledby="title">
+  <header><h1 id="title">Group rules</h1>
+    <div class="clock"><span id="round"></span><span id="phase"></span></div>
+  </header>
+  <svg id="world" viewBox="0 0 660 583" tabindex="0" role="group" aria-label="20 groups. Select a player to track them. Arrow keys to switch, Escape to clear."></svg>
+  <div class="key">
+    <div id="guide"><span><i class="circle"></i>Cooperator</span><span><i class="diamond"></i>Defector</span><span>Count = investors</span><span class="hint"><b>–</b> No game</span></div>
+    <button id="tracking" hidden title="Stop tracking"></button>
+  </div>
+</section>
+<div class="side">
+  <div class="controls">
+    <button class="primary" id="play"><svg aria-hidden="true" viewBox="0 0 18 18"><path id="playIcon" d="M4 2 16 9 4 16Z"/></svg><span id="playWord">Play</span></button>
+    <button id="step" aria-label="Step">Step</button>
+    <select id="speed" aria-label="Playback speed">
+      <option value="slow">Slow</option><option value="normal" selected>Normal</option><option value="fast">Fast</option>
+    </select>
+    <button id="reset" aria-label="Reset" title="Reset"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M3.5 4v5h5M4 8.5a7.6 7.6 0 1 1 0 5.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  </div>
+  <section class="record" aria-label="Results">
+    <nav aria-label="Results view"><button id="soc" aria-pressed="true">Population</button><button id="profit" aria-pressed="false">Payoffs</button></nav>
+    <div id="people">
+      <div class="asof"><span id="initial">100 initial cooperators</span><span id="when"></span></div>
+      <div class="stats">
+       <div class="coop"><span>Cooperators</span><p><strong id="coop">100</strong></p></div>
+       <div class="invest"><span>Investors</span><p><strong id="invest">–</strong></p></div>
+      </div>
+      <svg id="plot" viewBox="0 0 404 191" role="img" aria-label="Cooperators and investors by round"></svg>
+    </div>
+    <div hidden id="pay">
+      <div class="sub"><b>Net payoff</b><small>5 groups per rule</small></div>
+      <div id="bars"></div><div class="scale" aria-hidden="true"><span>0</span><span id="max"></span></div>
+      <p class="calc">Per group per round, including rounds without a game.</p>
+      <div id="range"></div>
+    </div>
+  </section>
+  <div class="footer">
+    <button class="minor" id="open" aria-haspopup="dialog">Settings</button>
+    <label class="interval">Imitation <select id="interval" aria-label="Imitation interval" title="Repeat from the start to this round">
+
+    </select></label>
+    <button class="minor" id="go">Go to round</button>
+  </div>
+  <p id="invalidLink" role="alert" hidden>Invalid link settings. Defaults restored.</p>
+</div>
+</main>
+<dialog id="settings" aria-labelledby="settingsTitle">
+  <form id="settingsForm" autocomplete="off">
+    <div class="top">
+      <h2 id="settingsTitle">Settings</h2>
+      <button id="model" type="button" aria-haspopup="dialog">Model</button>
+      <button id="closeSettings" type="button" aria-label="Close">×</button>
+    </div>
+    <div class="fields">
+      <label>Initial cooperators<select name="initial"><option value="c">100</option><option value="half">50</option><option value="d">0</option></select></label>
+      <label>Seed<input type="number" name="seed" inputmode="numeric" required></label>
+      <label>Multiplier<input type="number" name="b" required inputmode="decimal"></label>
+      <label>Movement (0–1)<input type="number" name="move" required inputmode="decimal"></label>
+      <label>Selection strength<input type="number" name="beta" required inputmode="decimal"></label>
+      <label>Mutation (0–1)<input type="number" name="mu" required inputmode="decimal"></label>
+      <label>Imitation interval<select name="h"></select></label>
+      <label>Round<input type="number" name="round" min="0" max="1600000" step="1" inputmode="numeric" required></label>
+    </div>
+    <table class="shifts">
+      <thead><tr><th>Decision</th><th>Threshold shift</th><th>Unknown score</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Participation</th>
+          <td><input name="dp" aria-label="Participation threshold shift" required type="number"></td>
+          <td><select name="up" aria-label="Participation unknown score"></select></td>
+        </tr>
+        <tr><th scope="row">Acceptance</th>
+          <td><input name="dg" aria-label="Acceptance threshold shift" required type="number"></td>
+          <td><select name="ug" aria-label="Acceptance unknown score"></select></td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="note">Lower thresholds make joining easier.</p>
+    <div class="actions">
+      <button type="button" id="defaults">Defaults</button>
+      <button type="button" id="example" title="Start with zero cooperators, a 3.5 multiplier and 100 rounds per imitation">Example</button>
+      <button type="submit" class="primary">Apply</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="help" aria-labelledby="info" lang="en">
+  <form method="dialog" class="top"><h2 id="info">Model</h2><button aria-label="Close">×</button></form>
+  <p>100 people in 20 groups of five. Each group keeps its rule.</p>
+  <table>
+    <thead><tr><th>Rule</th><th>Check entrants</th><th>Check members</th></tr></thead>
+    <tbody id="checks"></tbody>
+  </table>
+  <p class="note">Five groups per rule. Everyone decides whether to join or stay, even in Open groups.</p>
+  <dl>
+    <dt>Movement</dt><dd>Members leave with the specified probability each round. People in the pool fill vacancies at random.</dd>
+    <dt>Membership</dt><dd>The person must want to join or stay, and the group must accept them. Both decide at the same time.</dd>
+    <dt>Public goods</dt><dd>Games require at least two members. Cooperators invest 1, defectors 0. Players split the multiplied total equally. Each pays their own investment.</dd>
+    <dt>Reputation</dt><dd>Players privately score each other. Investing adds 1 and withholding subtracts 1. Scores persist after strategy changes.</dd>
+    <dt>Imitation</dt><dd>At each interval, everyone copies one person’s strategy and both thresholds. Mutation redraws all three.</dd>
+  </dl>
+  <details><summary>Decision rules</summary>
+    <p><b>Participation.</b> A person joins or stays willingly if their mean score for the other candidates meets their own shifted threshold.</p>
+    <p><b>Acceptance.</b> When a check applies, the other candidates’ mean score for that person must meet their mean shifted threshold. Otherwise, acceptance is automatic.</p>
+    <p>Scores range from −5 to +5. Each decision uses its own fallback score for unobserved people. Thresholds start as uniform integers from −6 to +6. Shifts apply only at the time of the decision.</p>
+  </details>
+  <details><summary>Selection</summary>
+    <p>Everyone can be copied. Selection weight = exp(selection strength × mean payoff over the last interval). Zero strength gives equal weights. Nonplayers earn 0.</p>
+    <p>Mutation probability applies per person, per imitation. No action or observation errors, gossip, screening costs or population replacement.</p>
+    <a href="./v15.html" lang="en">Previous version (Japanese)</a>
+  </details>
+</dialog>
+<dialog id="jump" aria-labelledby="to">
+  <form id="jumpForm">
+   <div class="top"><h2 id="to">Go to round</h2><button type="button" id="cancelJump" aria-label="Close">×</button></div>
+   <div class="jumpRow"><input type="number" min="1" max="1600000" step="1" id="target" required inputmode="numeric" aria-label="Round number"><button class="primary" type="submit">Go</button></div>
+  </form>
+</dialog>
+<noscript>Enable JavaScript to run this model.</noscript>
+<script>
+/* Admission and expulsion, simulator 16. Decisions use only private information.
+   Diagnostics read the true strategy but never change decisions, payoffs, or RNG. */
+'use strict';
+const Simulation=(()=>{
+const N=100, K=4, M=5, START=20, MAX=40, NONE=9;
+const defaults={seed:16630002,initial:'seed',h:10,reset:'keep',mode:'fixed',mix:[5,5,5,5],
+  move:.08,b:1.8,mu:.005,beta:2,eps:0,f:0,d:0,g:0,up:0,ug:0,dp:0,dg:0,common:false,
+  check:0,expel:0,msg:0,individual:false,bg:20,mg:.005,den:'cap',delta:.01};
+const names=('exposure cAll cCandidate players cPlay cEntry cStay cInvest dInvest games seats checks expelled refused declines sent gross cost net '+
+'empty single obs errors cDenied cWouldJoin cWouldPlay dAdmitted change births deaths direct heard pairs old knownWrongAfterChange '+
+'cPos cZero cNeg cMissing dPos dZero dNeg dMissing '+
+'posPlays posInvest negPlays negInvest zeroPlays zeroInvest unkPlays unkInvest '+
+'directKnown directRight heardKnown heardRight cFloor dFloor signDisagree judgePairs ageTotal cWish dWish cAllowed dAllowed cJoined dJoined '+
+'cFalseOld cFalseOther dFalseOld dFalseOther cChecked dChecked cDeniedEntry cDeniedStay cDirectNeg cHeardNeg dDirectPos dHeardPos '+
+'cDirect cHeard dDirect dHeard cAfterSwitch dAfterSwitch cEntryInvest cStayInvest dEntryInvest dStayInvest '+
+'possiblePairs bothPos bothNeg bothZero cJudgePairs dJudgePairs cBothNeg dBothPos '+
+'endPos endNeg endZero stayFourN stayFourWish stayFourOk staySomeN staySomeWish staySomeOk').split(' ');
+const I=Object.fromEntries(names.map((k,i)=>[k,i])), L=names.length;
+const vec=()=>new Float64Array(L),pool=n=>Array.from({length:n},vec);
+function add(a,b){for(let j=0;j<L;j++)a[j]+=b[j];return a}
+function sum(v){let a=vec();for(let r of v)add(a,r);return a}
+const int= (x,n)=>Number.isInteger(x)&&x>=0&&x<=n;
+function config(o={}){
+  const c={...defaults,...o};c.mix=c.mix.slice();
+  if(!int(c.seed,2147483600)||![10,20,40,50,100].includes(c.h)||!['keep','clear','shift'].includes(c.reset)||
+    !['seed','half','c','d'].includes(c.initial)||!['fixed','copy','turn'].includes(c.mode)||
+    !['cap','person'].includes(c.den)||c.mix.length!==4||c.mix.some(x=>!int(x,START))||c.mix.reduce((s,x)=>s+x,0)!==START)throw Error('初期の集団数の合計を20にしてください。シードは0～2147483600の整数です。');
+  for(const key of ['dp','dg','up','ug']){
+    const bound=key[0]==='d'?6:1;
+    if(!Number.isInteger(c[key])||Math.abs(c[key])>bound)throw RangeError(key+' must be an integer from −'+bound+' to '+bound+'.');
+  }
+  for(let k of ['eps','f','d','g','move','mu','mg','delta','check','expel','msg','bg','beta','b']){
+    const [lo,hi]=k==='b'?[1,5]:k==='bg'?[0,40]:k==='beta'?[0,10]:[0,1];
+    if(!Number.isFinite(c[k])||c[k]<lo||c[k]>hi)throw Error(k+' の範囲を確認してください。');
+  }
+  return c;
+}
+/* SplitMix64: split the limbs only in the inner loop. 53 bits exactly as in C. */
+const imul=Math.imul;
+function high(a,b){
+  const al=a&65535,bl=b&65535,ah=a>>>16,bh=b>>>16;
+  return ah*bh+Math.floor((ah*bl+al*bh+((al*bl)>>>16))/65536);
+}
+class Mix{
+  constructor(s){this.l=Number(s&0xffffffffn);this.h=Number((s>>32n)&0xffffffffn)}
+  next(){
+    let x=this.l+0x7f4a7c15,y=this.h+0x9e3779b9+(x>=4294967296?1:0);
+    this.l=x=x>>>0;this.h=y=y>>>0;
+    x^=x>>>30|y<<2;y^=y>>>30;
+    y=high(x,0x1ce4e5b9)+imul(y,0x1ce4e5b9)+imul(x,0xbf58476d)|0;x=imul(x,0x1ce4e5b9);
+    x^=x>>>27|y<<5;y^=y>>>27;
+    y=high(x,0x133111eb)+imul(y,0x133111eb)+imul(x,0x94d049bb)|0;x=imul(x,0x133111eb);
+    this.a=(x^(x>>>31|y<<1))>>>0;this.b=(y^y>>>31)>>>0;
+    return this.b/4294967296+(this.a>>>11)/9007199254740992;
+  }
+}
+class Random{
+  constructor(s){let a=new Mix(s);a.next();this.l=a.a;this.h=a.b;a.next();this.u=a.a;this.v=a.b}
+  next(){
+    let x=this.l,y=this.h,l=x+this.u,h=(y+this.v+(l>=4294967296?1:0))>>>0,u=x^this.u,v=y^this.v;
+    this.l=((x<<24|y>>>8)^u^u<<16)>>>0;this.h=((y<<24|x>>>8)^v^(v<<16|u>>>16))>>>0;
+    this.u=(v<<5|u>>>27)>>>0;this.v=(u<<5|v>>>27)>>>0;
+    return h/4294967296+(l>>>11)/9007199254740992;
+  }
+}
+function shuffle(a,n,rng){for(let i=n-1;i>0;i--){let j=rng.next()*(i+1)|0,v=a[i];a[i]=a[j];a[j]=v}}
+const ints=n=>new Int32Array(n), ids=n=>Array.from({length:n},(_,i)=>i);
+function pick(cum,n,u){let i=0,j=n-1;while(i<j){let k=i+j>>1;if(cum[k]>u)j=k;else i=k+1}return i}
+/* Bins are contiguous and their additive counts preserve denominators after merging. */
+class History{
+  constructor(start){this.start=start;this.width=1;this.bins=[]}
+  push(time,rows,pop){
+    let a=this.bins,b=a[a.length-1];
+    if(!b||b.end-b.start+1===this.width){
+      if(a.length>=320){
+        for(let i=0;i<160;i++){
+          let p=a[2*i],q=a[2*i+1];p.end=q.end;p.pop+=q.pop;
+          for(let r=0;r<4;r++)add(p.rows[r],q.rows[r]);a[i]=p;
+        }
+        a.length=160;this.width*=2;
+      }
+      b={start:time,end:time,pop:0,rows:pool(K)};a.push(b)
+    }
+    b.end=time;b.pop+=pop;for(let r=0;r<K;r++)add(b.rows[r],rows[r]);
+  }
+}
+class World{
+  constructor(options={}){
+    const p=this.p=config(options),sd=BigInt(p.seed);
+    const rng=this.rng=new Random(sd+17n),rng2=this.rng2=new Random(sd*7919n+424242n);
+    this.er=new Mix(sd^0x27d4eb2f165667c5n);this.ar=new Mix(sd^0x649ad42922b3af37n);
+    this.gr=new Mix(sd^0x94d049bb927edc11n);this.mr=new Mix(sd^0xf4d1908c488fe813n);
+    this.tr=new Mix(sd^0x3d7c049e785c91f3n);this.t=0;this.dead=false;
+    for(let key of ['c','k','l','nc','nk','nl','place','fresh','lastChange','app','beforeC','entrantMin','groupMin','choice','gone','allow','checked','action','req','jud','inGroup'])this[key]=ints(N);
+    for(let key of ['score','seen','heard','told'])this[key]=ints(N*N);
+    for(let key of ['rule','lastRule','nextRule','uid','lastId','alive','count','played','size','den'])this[key]=ints(MAX);
+    this.gap=ints(MAX*M);this.list=ints(MAX*M);this.read=ints(MAX*M*M);this.src=ints(MAX*M*M);this.lag=ints(MAX*M*M);
+    this.L=new Float64Array(N);this.reward=new Float64Array(N);this.cum=new Float64Array(N);this.gp=new Float64Array(MAX);
+    this.row=pool(MAX);this.last=pool(4);this.uidMax=START;
+    let order=ids(N);
+    for(let i=0;i<N;i++){
+      this.c[i]=p.initial==='seed'?1-(p.seed%2):p.initial==='c'?1:p.initial==='d'?0:+(i<N/2);
+      this.k[i]=(rng.next()*13|0)-6;this.l[i]=(rng2.next()*13|0)-6;
+    }
+    shuffle(order,N,rng);
+    for(let i=0;i<N;i++)this.place[order[i]]=i/M|0;
+    // The two-rule reference places the screening groups first.
+    let codes=p.mix[0]&&p.mix.filter(Boolean).length===2?[1,2,3,0]:[0,1,2,3];
+    let g=0;
+    for(let r of codes)for(let j=0;j<p.mix[r];j++,g++){this.rule[g]=r;this.uid[g]=g+1;this.alive[g]=1}
+    this.lastRule.set(this.rule);this.lastId.set(this.uid);this.beforeC.set(this.c);
+    this.floor=1;this.snapshots=[];this.resetStats();this.numC=this.c.reduce((x,y)=>x+y);
+  }
+  resetStats(){
+    this.populationSum=0;this.start=this.t+1;this.tot=pool(4);this.byId=new Map();this.history=new History(this.start);
+    this.series=Array.from({length:MAX},()=>null);
+    for(let g=0;g<MAX;g++)if(this.alive[g])this.open(g);
+  }
+  open(g){
+    let r={id:this.uid[g],v:vec(),byRule:pool(4),from:this.t+1,to:this.t,rule:this.rule[g],closed:false};
+    this.series[g]=r;this.byId.set(r.id,r)
+  }
+  advance(n){for(let i=0;i<n&&!this.dead;i++)this.step()}
+  scan(t){
+    // At the beginning of the round, sample the entire population once.
+    let c=0,numDirect=0,numG=0,known2=0,pp=0,mm=0,zz=0,split=0,cKnown2=0,cMM=0,dKnown2=0,dPP=0,cKnown=0,cMinus=0,dKnown=0,dPlus=0;
+    for(let j=0;j<N;j++){
+      let p=0,m=0,z=0;
+      for(let i=0;i<N;i++)if(i!==j){
+        let a=N*i+j,v;
+        if(this.seen[a]>=this.floor){v=this.score[a];numDirect++}
+        else if(this.told[a]>=this.floor){v=this.heard[a];numG++}
+        else continue;
+        if(v>0)p++;else if(v<0)m++;else z++;
+      }
+      let n=p+m+z,b=n*(n-1)/2,k=p*(p-1)/2,l=m*(m-1)/2;
+      known2+=b;pp+=k;mm+=l;zz+=z*(z-1)/2;split+=p*m+p*z+m*z;
+      if(this.c[j]){c++;cKnown2+=b;cMM+=l;cKnown+=n;cMinus+=m}
+      else {dKnown2+=b;dPP+=k;dKnown+=n;dPlus+=p}
+    }
+    return {step:t,c,numDirect,numG,known2,pp,mm,zz,split,cKnown2,cMM,dKnown2,dPP,cKnown,cMinus,dKnown,dPlus}
+  }
+  step(){
+    if(this.dead)return;
+    const {p,rng,place,fresh,count,gap,app,list,alive,c}=this,t=this.t+1;
+    if(p.reset!=='keep'&&this.t%p.h===(p.reset==='shift'?p.h/2:0))this.floor=t;
+    if(t===1||t===10||t===40||t===100||t===200||t===400||t===1000||t===2000||t===4000||t===10000||t===20000||t===40000||t%100000===0)
+      this.snapshots.push(this.scan(t));
+    this.beforeC.set(c);this.lastId.set(this.uid);this.lastRule.set(this.rule);
+    this.reward.fill(0);this.inGroup.fill(-1);this.action.fill(-1);count.fill(0);
+    let na=0,ng=0;this.numC=0;
+    for(let i=0;i<N;i++){
+      this.numC+=c[i];if(place[i]>=0&&rng.next()<p.move)place[i]=-1;
+      fresh[i]=+(place[i]<0);
+      if(fresh[i])app[na++]=i;else count[place[i]]++;
+    }
+    for(let g=0;g<MAX;g++)if(alive[g])for(let i=count[g];i<M;i++)gap[ng++]=g;
+    shuffle(gap,ng,rng);count.fill(0);
+    for(let i=0;i<na&&i<ng;i++){
+      if(na>ng){let j=i+(rng.next()*(na-i)|0),tmp=app[i];app[i]=app[j];app[j]=tmp}
+      place[app[i]]=gap[i]
+    }
+    for(let i=0;i<N;i++)if(place[i]>=0){let g=place[i];list[g*M+count[g]++]=i;this.inGroup[i]=g}
+    for(let k=0;k<4;k++)this.last[k].fill(0);
+    for(let g=0;g<MAX;g++)if(alive[g])this.group(g,t);
+    this.t=t;
+    if(t%p.h===0){
+      if(p.mode==='copy')this.copy();
+      if(p.mode==='turn')this.turnover();
+      this.imitate();
+    }
+    for(let g=0;g<MAX;g++)if(this.lastId[g])add(this.last[this.lastRule[g]],this.row[g]);
+    // cAll is a population count. It is stored once, never allocated to a rule.
+    for(let k=0;k<4;k++)add(this.tot[k],this.last[k]);
+    this.populationSum+=this.numC;this.history.push(t,this.last,this.numC);
+  }
+  group(g,t){
+    const {p,list,place,fresh,c,k,l,seen,told,score,heard,lastChange,read,src,lag,req,jud,choice,allow,checked,action,er,ar,gr,floor}=this;
+    const v=this.row[g],a=g*M,base=g*M*M,m=this.count[g],r=this.rule[g];v.fill(0);v[I.exposure]=1;
+    let sk=0,n=0,q=0;
+    for(let i=0;i<m;i++){let x=list[a+i];sk+=k[x];req[x]=jud[x]=this.gone[x]=0;v[I.cCandidate]+=c[x]}
+    for(let i=0;i<m;i++){
+      let x=list[a+i];
+      for(let j=0;j<m;j++)if(i!==j){
+        let y=list[a+j],xy=x*N+y,direct=seen[xy]>=floor,h=!direct&&told[xy]>=floor;
+        let z=direct?score[xy]:h?heard[xy]:NONE,when=direct?seen[xy]:h?told[xy]:0;
+        let pos=base+i*M+j;read[pos]=z;src[pos]=direct?1:h?2:0;lag[pos]=when?t-when:-1;
+        req[x]+=when?z:p.up;jud[y]+=when?z:p.ug;
+        v[I.pairs]++;let coop=c[y];
+        v[(coop?I.cPos:I.dPos)+(!when?3:z>0?0:z===0?1:2)]++;
+        if(!when)continue;
+        const stale=when<=lastChange[y],wrong=coop?z<0:z>0,right=coop?z>0:z<0;
+        v[direct?I.direct:I.heard]++;v[I.ageTotal]+=t-when;v[I.old]+=stale;
+        v[coop?(direct?I.cDirect:I.cHeard):(direct?I.dDirect:I.dHeard)]++;
+        if(stale)v[coop?I.cAfterSwitch:I.dAfterSwitch]++;
+        if(wrong){
+          v[I.knownWrongAfterChange]+=stale;
+          v[coop?(stale?I.cFalseOld:I.cFalseOther):(stale?I.dFalseOld:I.dFalseOther)]++;
+          v[coop?(direct?I.cDirectNeg:I.cHeardNeg):(direct?I.dDirectPos:I.dHeardPos)]++;
+        }
+        if(z<0)this.gone[y]-=z;
+        if(z===-5)v[coop?I.cFloor:I.dFloor]++;
+        if(z!==0){v[direct?I.directKnown:I.heardKnown]++;v[direct?I.directRight:I.heardRight]+=right}
+      }
+    }
+    for(let i=0;i<m;i++){
+      let x=list[a+i],f=fresh[x],coop=c[x],check=m>=2&&(r&(f?1:2))!==0;
+      // Shift the two cutoffs only at decision time. The inherited traits stay unchanged.
+      this.entrantMin[x]=l[x]+p.dp;
+      this.groupMin[x]=sk-k[x]+(m-1)*p.dg;
+      checked[x]=+check;
+      choice[x]=+(req[x]>=(m-1)*this.entrantMin[x]);
+      allow[x]=+(!check||jud[x]>=this.groupMin[x]);
+      v[I.checks]+=check;v[I.expelled]+=!f&&!allow[x];v[I.refused]+=f&&!allow[x];v[I.declines]+=!choice[x];
+      v[coop?I.cChecked:I.dChecked]+=check;v[coop?I.cWish:I.dWish]+=choice[x];
+      v[coop?I.cAllowed:I.dAllowed]+=allow[x];
+      if(choice[x]&&allow[x]){
+        let flip=(p.f>0||p.d>0)&&ar.next()<(coop?p.f:p.d);
+        action[x]=coop^flip;q+=action[x];n++;v[coop?I.cJoined:I.dJoined]++;
+        if(!coop&&check)v[I.dAdmitted]++;
+      }else{
+        place[x]=-1;
+        if(coop&&choice[x]&&!allow[x]){
+          v[I.cDenied]++;v[f?I.cDeniedEntry:I.cDeniedStay]++;
+          if(jud[x]+this.gone[x]>=this.groupMin[x])v[I.cWouldJoin]++;
+        }
+      }
+    }
+    v[I.seats]=n;v[I.empty]=+(n===0);v[I.single]=+(n===1);this.size[g]=n;
+    if(n>0)v[I.cWouldPlay]=v[I.cWouldJoin];
+    if(n>1){this.played[g]=1;v[I.players]=n;v[I.games]=1;v[I.gross]=(p.b-1)*q}
+    for(let i=0;i<m;i++){
+      let x=list[a+i],plays=n>=2&&place[x]===g,plus=0,minus=0,zero=0;
+      for(let j=0;j<m;j++)if(j!==i){
+        let z=read[base+j*M+i];
+        if(z!==NONE){if(z>0)plus++;else if(z<0)minus++;else zero++}
+        if(plays){
+          let idx=z===NONE?I.unkPlays:z>0?I.posPlays:z<0?I.negPlays:I.zeroPlays;
+          v[idx]++;v[idx+1]+=action[x];
+        }
+      }
+      const known=plus+minus+zero,pairs=known*(known-1)/2,pp=plus*(plus-1)/2,mm=minus*(minus-1)/2;
+      v[I.endPos]+=plus*(known-1);v[I.endNeg]+=minus*(known-1);v[I.endZero]+=zero*(known-1);
+      if(c[x]&&!fresh[x]&&checked[x]&&known===4){
+        let start=minus===4?I.stayFourN:I.staySomeN;
+        v[start]++;v[start+1]+=choice[x];v[start+2]+=choice[x]&&allow[x];
+      }
+      v[I.possiblePairs]+=(m-1)*(m-2)/2;
+      v[I.bothPos]+=pp;v[I.bothNeg]+=mm;v[I.bothZero]+=zero*(zero-1)/2;
+      v[c[x]?I.cJudgePairs:I.dJudgePairs]+=pairs;v[c[x]?I.cBothNeg:I.dBothPos]+=c[x]?mm:pp;
+      v[I.judgePairs]+=known*(known-1)/2;v[I.signDisagree]+=plus*minus+plus*zero+minus*zero;
+      if(!plays){action[x]=-1;continue}
+      v[I.cPlay]+=c[x];v[fresh[x]?I.cEntry:I.cStay]+=c[x];v[c[x]?I.cInvest:I.dInvest]+=action[x];
+      v[c[x]?(fresh[x]?I.cEntryInvest:I.cStayInvest):(fresh[x]?I.dEntryInvest:I.dStayInvest)]+=action[x];
+      this.reward[x]=p.b*q/n-action[x];this.L[x]+=this.reward[x];
+      const common=p.common&&p.eps>0&&er.next()<p.eps;
+      for(let j=0;j<m;j++)if(i!==j&&place[list[a+j]]===g){
+        let y=list[a+j],yx=y*N+x,flip=p.common?common:p.eps>0&&er.next()<p.eps;
+        let val=(seen[yx]>=floor?score[yx]:0)+((action[x]^flip)?1:-1);
+        score[yx]=Math.max(-5,Math.min(5,val));seen[yx]=t;v[I.obs]++;v[I.errors]+=flip;
+      }
+      if(p.g>0&&n<N&&(p.g===1||gr.next()<p.g)){
+        let rank=gr.next()*(n-1)|0,y,z;
+        for(let j=0;j<m;j++)if(j!==i&&place[list[a+j]]===g&&rank--===0){y=list[a+j];break}
+        do{z=gr.next()*N|0}while(place[z]===g);
+        heard[z*N+x]=score[y*N+x];told[z*N+x]=t;v[I.sent]++;
+      }
+    }
+    v[I.cost]=p.check*v[I.checks]+p.expel*v[I.expelled]+p.msg*v[I.sent];
+    v[I.net]=v[I.gross]-v[I.cost];
+    if(p.individual&&m)for(let j=0;j<m;j++)this.L[list[a+j]]-=v[I.cost]/m;
+    if(p.mode==='copy'){this.gp[g]+=v[I.net];this.den[g]+=v[I.players]}
+    const s=this.series[g];s.to=t;s.rule=r;add(s.v,v);add(s.byRule[r],v);
+  }
+  copy(){
+    const {mr,cum,p,rule,nextRule,gp,den}=this;let tot=0;
+    for(let g=0;g<START;g++){
+      const v=p.den==='cap'?gp[g]/(M*p.h):den[g]?gp[g]/den[g]:0;
+      tot+=Math.exp(p.bg*v);cum[g]=tot;gp[g]=0;den[g]=0;
+    }
+    for(let g=0;g<START;g++)nextRule[g]=rule[pick(cum,START,mr.next()*tot)];
+    for(let g=0;g<START;g++){
+      if(mr.next()<p.mg)nextRule[g]=mr.next()*4|0;
+      if(rule[g]!==nextRule[g])this.event(g,I.change);
+      rule[g]=nextRule[g]
+    }
+  }
+  event(g,i){this.row[g][i]++;this.series[g].v[i]++;this.series[g].byRule[this.rule[g]][i]++}
+  turnover(){
+    const {alive,played,size,place,uid,rule,tr}=this,delta=this.p.delta;
+    const parents=[],vacant=[];
+    for(let g=0;g<MAX;g++){
+      if(alive[g]){
+        if(!played[g]&&tr.next()<delta){
+          this.event(g,I.deaths);this.series[g].closed=true;alive[g]=uid[g]=0;
+          for(let i=0;i<N;i++)if(place[i]===g)place[i]=-1;
+        }else if(size[g]===M&&tr.next()<delta)parents.push(g)
+      }
+      if(!alive[g])vacant.push(g)
+    }
+    shuffle(parents,parents.length,tr);shuffle(vacant,vacant.length,tr);
+    for(let i=0;i<Math.min(parents.length,vacant.length);i++){
+      let a=parents[i],b=vacant[i],people=[];
+      for(let j=0;j<N;j++)if(place[j]===a)people.push(j);
+      shuffle(people,people.length,tr);
+      for(let j=0;j<Math.floor(M/2);j++)place[people[j]]=b;
+      this.event(a,I.births);alive[b]=1;uid[b]=++this.uidMax;rule[b]=rule[a];this.open(b);
+    }
+    this.dead=!alive.some(Boolean);played.fill(0)
+  }
+  imitate(){
+    const {rng,rng2,p,cum,L,c,k,l,nc,nk,nl}=this;let tot=0;
+    for(let i=0;i<N;i++){tot+=Math.exp(p.beta*L[i]/p.h);cum[i]=tot;L[i]=0}
+    for(let i=0;i<N;i++){let j=pick(cum,N,rng.next()*tot);nc[i]=c[j];nk[i]=k[j];nl[i]=l[j]}
+    for(let i=0;i<N;i++){
+      if(rng.next()<p.mu){nc[i]=rng.next()*2|0;nk[i]=(rng.next()*13|0)-6;nl[i]=(rng2.next()*13|0)-6}
+      if(nc[i]!==c[i])this.lastChange[i]=this.t;
+      c[i]=nc[i];k[i]=nk[i];l[i]=nl[i];
+    }
+  }
+  snapshot(rows=this.tot){
+    let v=sum(rows);v[I.cAll]=rows===this.last?this.numC:this.populationSum;
+    return v
+  }
+}
+return {N,K,M,MAX,START,NONE,World,defaults,names,I,sum,config,pool,vec,add,ids,Random,Mix};
+})();
+if(typeof module!=='undefined'&&module.exports)module.exports=Simulation;
+
+</script>
+<script>
+/* Complementary observations on the unmodified v13 model. No drawing from the
+   model's random streams. Optional generational replacement is off by default. */
+'use strict';
+const Mobility=(()=>{
+const S=typeof module!=='undefined'&&module.exports?require('./engine.js'):Simulation;
+const {N,M,World,Mix,config}=S;
+const labels=['acceptedIn','leftGroup','switched','fromOutside','toOutside','sameReturn','applicants','replaced','vacated','founders','displaced','members','newcomers','newKnown','newPairs','estKnown','estPairs','newBad','estBad','appKnown','appPairs','newAdmitted'];
+const init=()=>Object.fromEntries(labels.map(k=>[k,0]));
+function plus(a,b){for(const k of labels)a[k]+=b[k];return a}
+function configure(x={}){
+ let p=config(x);p.replace=x.replace??0;p.arrival=x.arrival??'inherit';
+ if(!['inherit','external'].includes(p.arrival))throw Error('新規個人の戦略を指定してください。');
+ if(!Number.isFinite(p.replace)||p.replace<0||p.replace>1)throw Error('交代確率は0から1までの値です。');
+ return p
+}
+class Observer extends World {
+ constructor(o={}){
+   super(configure(o));this.migration=new Mix(BigInt(this.p.seed)^0x42364569666d7135n);
+   this.drawArrival=new Mix(BigInt(this.p.seed)^0x62bb23700c904edf8n);
+   this.prev=new Int32Array(N);this.entered=new Uint8Array(N);this.depart=new Int32Array(S.MAX);
+   this.identity=Int32Array.from({length:N},(_,i)=>i+1);this.lastIdentity=this.identity.slice();
+   this.identityMax=N;this.started=new Uint8Array(N);this.isNew=new Uint8Array(N);
+   this.lastReplacement=0;this.moves=init();
+ }
+ resetStats(){
+   super.resetStats();this.flow=init();this.flowBins=[];this.flowWidth=1
+ }
+ step(){
+   if(this.dead)return;
+   const {prev,place,inGroup,choice,allow,fresh,entered,depart,isNew,started,identity}=this;
+   prev.set(place);depart.fill(0);entered.fill(0);this.lastIdentity.set(identity);isNew.set(started);started.fill(0);
+   super.step();
+   const s=this.moves;for(const k of labels)s[k]=0;
+   for(let i=0;i<N;i++){
+     const before=prev[i],slot=inGroup[i],after=slot>=0&&choice[i]&&allow[i]?slot:-1;
+     if(before!==after){
+       if(after>=0){s.acceptedIn++;entered[i]=1;if(before<0)s.fromOutside++;else s.switched++}
+       if(before>=0){s.leftGroup++;depart[before]++;if(after<0)s.toOutside++}
+     }else if(after>=0&&fresh[i])s.sameReturn++;
+     if(after>=0)s.members++;
+     if(fresh[i])s.applicants++;
+     if(isNew[i]){s.newcomers++;if(after>=0)s.newAdmitted++}
+     if(after!==place[i]){if(place[i]<0)s.displaced++;else s.founders++}
+   }
+   // Consult the actual pre-decision information saved by group(), not scores updated after play.
+   for(let g=0;g<S.MAX;g++)if(this.lastId[g]){
+     const m=this.count[g];
+     for(let j=0;j<m;j++){
+       const y=this.list[g*M+j];let known=0,neg=0;
+       for(let i=0;i<m;i++)if(i!==j){
+         const b=g*M*M+i*M+j,z=this.read[b];if(z===S.NONE)continue;
+         known++;if(z<0)neg++;
+       }
+       if(fresh[y]){s.appKnown+=known;s.appPairs+=m-1}
+       if(entered[y]){s.newKnown+=known;s.newPairs+=m-1;s.newBad+=neg}
+       else if(prev[y]===g&&!fresh[y]){s.estKnown+=known;s.estPairs+=m-1;s.estBad+=neg}
+     }
+   }
+   // A new identity either inherits the locally imitated traits, or samples the external pool.
+   // At the end of generation all institutional changes have already happened.
+   if(this.p.replace>0&&this.t%this.p.h===0&&!this.dead){
+     for(let i=0;i<N;i++)if(this.migration.next()<this.p.replace){
+       if(place[i]>=0)s.vacated++;
+       s.replaced++;place[i]=-1;identity[i]=++this.identityMax;started[i]=1;
+       this.lastChange[i]=0;
+       if(this.p.arrival==='external'){
+         this.c[i]=this.drawArrival.next()<.5?1:0;
+         this.k[i]=(this.drawArrival.next()*13|0)-6;this.l[i]=(this.drawArrival.next()*13|0)-6;
+       }
+       for(const a of [this.seen,this.told,this.score,this.heard]){
+         a.fill(0,i*N,i*N+N);for(let j=i;j<N*N;j+=N)a[j]=0
+       }
+     }
+     this.lastReplacement=s.replaced
+   }
+   plus(this.flow,s);
+   const bins=this.flowBins;
+   if(this.history.width!==this.flowWidth){
+     for(let k=0;k<bins.length/2;k++)bins[k]=plus(bins[k*2],bins[k*2+1]);
+     bins.length/=2;this.flowWidth=this.history.width;
+   }
+   if(bins.length<this.history.bins.length)bins.push(init());
+   plus(bins.at(-1),s);
+ }
+}
+return {Observer,configure,init,plus,labels};
+})();
+if(typeof module!=='undefined'&&module.exports)module.exports=Mobility;
+
+</script>
+<script>
+'use strict';
+// Only these settings can enter the replay through a form or a shared link.
+const Parameters=(()=>{
+  const {defaults}=typeof module!=='undefined'&&module.exports?require('./engine.js'):Simulation;
+  const limits={
+    b:[1.1,4.9],move:[0,1],beta:[0,10],mu:[0,1],seed:[0,2147483600,1],
+    dp:[-6,6,1],dg:[-6,6,1],up:[-1,1,1],ug:[-1,1,1]
+  };
+  const intervals=[10,20,40,50,100];
+  const initialCounts={c:100,half:50,d:0};
+  const keys=['h','initial',...Object.keys(limits)];
+  const base=Object.freeze(Object.fromEntries(keys.map(k=>[k,k==='initial'?'c':defaults[k]])));
+  const maxRound=1600000;
+  const same=(a,b)=>keys.every(k=>a[k]===b[k]);
+  function value(k,s){
+    if(k==='initial'){
+      if(!Object.hasOwn(initialCounts,s))throw RangeError(k);
+      return s;
+    }
+    const n=Number(s);
+    if(!/^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(s.trim())||!Number.isFinite(n))throw RangeError(k);
+    if(k==='h'){
+      if(!intervals.includes(n))throw RangeError(k);
+    }else{
+      const [lo,hi,whole]=limits[k];
+      if(n<lo||n>hi||(whole&&!Number.isInteger(n)))throw RangeError(k);
+    }
+    return n;
+  }
+  function parse(hash){
+    const params=new URLSearchParams(hash.replace(/^#/,''));
+    const options={...base};
+    try{
+      for(const k of keys){
+        const name=k==='h'?'interval':k;
+        const values=params.getAll(name);
+        if(values.length>1)throw RangeError(k);
+        if(values.length)options[k]=value(k,values[0]);
+      }
+      function integer(name,low,high,otherwise){
+        const values=params.getAll(name);
+        if(!values.length)return otherwise;
+        const n=Number(values[0]);
+        if(values.length!==1||!/^\d+$/.test(values[0])||!Number.isSafeInteger(n)||n<low||n>high)throw RangeError(name);
+        return n;
+      }
+      return {options,t:integer('round',0,maxRound,100),focus:integer('player',1,100,0)-1};
+    }catch(e){
+      if(!(e instanceof RangeError))throw e;
+      return {options:{...base},t:100,focus:-1,error:e.message};
+    }
+  }
+  function link(options,t,focus){
+    const params=new URLSearchParams();
+    for(const k of keys)if(options[k]!==base[k])params.set(k==='h'?'interval':k,options[k]);
+    params.set('round',t);
+    if(focus>=0)params.set('player',focus+1);
+    return '#'+params;
+  }
+  function ceiling(max){
+    return [.001,.002,.005,.01,.02,.05,.1,.2,.5,1,2,4,5,10,15,20].find(x=>x>=max)??Math.ceil(max);
+  }
+  return {base,limits,initialCounts,intervals,keys,maxRound,same,value,parse,link,ceiling};
+})();
+if(typeof module!=='undefined'&&module.exports)module.exports=Parameters;
+
+</script>
+<script>
+'use strict';
+// Coordinates, timing, and selection are view-only.
+const Replay=(()=>{
+const node=typeof module!=='undefined'&&module.exports;
+const {N,M,START:G,I}=node?require('./engine.js'):Simulation;
+const {Observer}=node?require('./flow.js'):Mobility;
+const titles=['Open','Gate','Review','Dual'];
+const range=n=>Array.from({length:n},(_,i)=>i);
+const ids=range(N),groups=range(G);
+const home=i=>N+i; // The second hundred slots are permanent seats in the unaffiliated area.
+function arrange(previous,target){
+  const free=new Uint8Array(N),slots=new Int16Array(N);
+  free.fill(1); slots.fill(-1);
+  for(let i=0;i<N;i++){
+    if(target[i]<0){slots[i]=home(i);continue}
+    if(previous && Math.floor(previous[i]/M)===target[i]){
+      slots[i]=previous[i];free[slots[i]]=0;
+    }
+  }
+  for(let i=0;i<N;i++)if(slots[i]<0){
+    const start=target[i]*M;
+    let s=start;
+    while(s<start+M&&!free[s])s++;
+    if(s===start+M)throw Error('Group capacity exceeded.');
+    free[s]=0;slots[i]=s;
+  }
+  return slots;
+}
+const speed={learn:550,leave:360,join:560,decide:540,game:620};
+const labels={initial:'Start',learn:'Imitation',leave:'Movement',join:'Assignment',decide:'Membership',game:'Game'};
+const empty=c=>({t:0,c,q:null,net:[null,null,null,null],board:new Int16Array(G).fill(-1)});
+class Record{
+  constructor(options={}){
+    this.w=new Observer(typeof options==='number'?{h:options}:options);
+    this.slots=arrange(null,this.w.place);
+    this.last=empty(this.w.numC);
+    this.span=20*this.w.p.h;this.series=[];this.movie=[];
+    this.frame={phase:'initial',slots:this.slots,traits:this.w.c.slice(),report:this.last,t:0};
+  }
+  // Generate the same locations even when jumping. Survivors do not swap seats.
+  advance(film=false){
+    const w=this.w,old=this.slots,pre=this.frame;
+    w.step();
+    const leave=old.slice();
+    for(let i=0;i<N;i++)if(w.fresh[i])leave[i]=home(i);
+    const assigned=arrange(leave,w.inGroup),seated=assigned.slice();
+    for(let i=0;i<N;i++)if(w.place[i]<0)seated[i]=home(i);
+    this.slots=seated;
+    const board=new Int16Array(G);
+    let q=0;
+    for(let g=0;g<G;g++){
+      const v=w.row[g];board[g]=v[I.games]?v[I.cInvest]+v[I.dInvest]:-1;
+      if(board[g]>0)q+=board[g];
+    }
+    const current={t:w.t,c:w.numC,q,board,net:w.tot.map(row=>row[I.net]/row[I.exposure])};
+    const traits=w.beforeC.slice();
+    const movie=[];
+    const insert=(phase,slots,report=this.last,t=w.t)=>{
+      const from=movie.at(-1)||pre;
+      const f={phase,slots,traits,t,report};
+      if(film)movie.push({...f,from:{slots:from.slots,traits:from.traits}});
+      return f;
+    };
+    if(film){
+      if(w.t>1&&(w.t-1)%w.p.h===0)insert('learn',old,this.last,w.t-1);
+      if(leave.some((x,i)=>x!==old[i]))insert('leave',leave);
+      if(assigned.some((x,i)=>x!==leave[i]))insert('join',assigned);
+      insert('decide',seated);
+    }
+    this.frame=insert('game',seated,current);
+    this.last=current;this.movie=movie;
+    this.series.push(current);
+    if(this.series.length>this.span+1)this.series.shift();
+    return current;
+  }
+  seek(t){
+    while(this.w.t<t)this.advance();
+    return this.frame;
+  }
+  visibleSeries(f){return this.series.filter(x=>x.t<=f.report.t).slice(-this.span)}
+  detail(i,f){
+    const w=this.w;
+    const role=f.traits[i]?'Cooperator':'Defector';
+    if(f.phase==='learn')return (f.from.traits[i]===f.traits[i]?'Remains a ':'Now a ')+role.toLowerCase();
+    if(f.phase==='initial')return role;
+    if(f.phase==='leave')return w.fresh[i]?(w.prev[i]<0?'Waiting':'Left at random'):'Stayed';
+    if(f.phase==='join')return w.fresh[i]?'Entry candidate':'Member';
+    const fresh=w.fresh[i];
+    if(!w.choice[i]&&!w.allow[i])return fresh?'Declined and rejected':'Quit and expelled';
+    if(!w.choice[i])return fresh?'Declined entry':'Quit';
+    if(!w.allow[i])return fresh?'Rejected':'Expelled';
+    if(f.phase==='decide')return fresh?'Joined':'Stayed';
+    if(w.action[i]<0)return 'Alone, no game';
+    return w.action[i]?'Invested':'Did not invest';
+  }
+}
+return {Record,groups,ids,titles,speed,labels,home};
+})();
+if(typeof module!=='undefined'&&module.exports)module.exports=Replay;
+
+</script>
+<script>
+'use strict';
+const Pictures=(()=>{
+const {groups,ids,titles}=typeof module!=='undefined'&&module.exports?require('./model-view.js'):Replay;
+const TAU=Math.PI*2, mint='#5fdcc6',orange='#ff9050',cream='#ffe19a';
+const text=(x,y,t,color,size,anchor='middle',weight=500)=>'<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'" dy=".35em" fill="'+color+'" font-size="'+size+'" font-weight="'+weight+'">'+t+'</text>';
+const circle=(x,y,r,fill,stroke='none',w=1)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+w+'"/>';
+const centers=groups.map(g=>({x:140+112*(g%5),y:56+110*Math.floor(g/5)}));
+const coords=ids.map(i=>{
+  const t=centers[Math.floor(i/5)],a=-TAU/4+(i%5)*TAU/5;
+  return {x:t.x+36.5*Math.cos(a),y:t.y+36.5*Math.sin(a),r:9.8}
+}).concat(ids.map(i=>({x:92+22.1*(i%25),y:469+26*Math.floor(i/25),r:7.9})));
+function backdrop(){
+  let s='<rect width="660" height="583" fill="#0d252e"/>';
+  for(let r=0;r<4;r++){
+    const y=centers[r*5].y;
+    if(r)s+='<path d="M19 '+(y-55)+'H641" stroke="#203e46" stroke-width="1"/>';
+    s+=text(48,y,titles[r],'#d0e1e2',19,'middle',600);
+  }
+  for(const {x,y} of centers)s+=circle(x,y,36.5,'none','#305058',1.2)+circle(x,y,23.8,'#17363f');
+  for(let i=0;i<100;i++)s+=circle(coords[i].x,coords[i].y,2.4,'#5b747a');
+  s+='<rect x="15" y="448" width="630" height="120" rx="15" fill="#17363f"/>';
+  s+=text(48,508,'Pool','#c5d9dc',19,'middle',600);return s;
+}
+const base=backdrop();
+function glyph(r,c,opacity){
+  const d=r*1.12;
+  const body=c?circle(0,0,r,mint):'<path d="M0 -'+d+'L'+d+' 0 0 '+d+' -'+d+' 0Z" fill="'+orange+'"/>';
+  return opacity===1?body:'<g opacity="'+opacity+'">'+body+'</g>';
+}
+function ease(t){return t*t*(3-2*t)}
+function tableMarks(f,time){
+  let icons='';
+  if(f.phase!=='game')return icons;
+  for(const g of groups){
+    const {x,y}=centers[g],q=f.report.board[g];
+    if(q>0){
+      const glow=Math.sin(Math.PI*time);
+      icons+=circle(x,y,23.6,'#15584f','#5fdcc6',1.5+2*glow);
+    }
+    icons+=text(x,y,q<0?'–':q,q<0?'#718b91':q?'#ecfffa':'#e6f0f0',q<0?19:25,'middle',q>0?700:500);
+  }
+  return icons;
+}
+function positions(f,t,focus){
+  const prev=f.from||f;
+  const u=ease(t),bend=Math.sin(Math.PI*u);
+  let paths='',people='',moving='',selected='';
+  const locations=[];
+  for(const i of ids){
+    const a=coords[prev.slots[i]],b=coords[f.slots[i]];
+    const dx=b.x-a.x,dy=b.y-a.y,dist=Math.hypot(dx,dy);
+    const wave=bend*(i%2?1:-1)*Math.min(22,dist*.10);
+    const x=Math.max(13,Math.min(647,a.x+dx*u-dy*wave/(dist||1)));
+    const y=Math.max(13,Math.min(570,a.y+dy*u+dx*wave/(dist||1)));
+    const here=f.slots[i]<100,tracked=i===focus;
+    const changed=f.phase==='learn'&&prev.traits[i]!==f.traits[i];
+    const invests=f.phase==='game'&&here&&f.traits[i]&&f.report.board[Math.floor(f.slots[i]/5)]>0;
+    const r=(a.r+(b.r-a.r)*u)*(1+(changed ? .27 : invests ? .13 : 0)*bend);
+    locations.push({x,y,r});
+    if(tracked&&dist>0&&t>0&&t<1){
+      paths+='<path d="M'+a.x+' '+a.y+'L'+x.toFixed(2)+' '+y.toFixed(2)+'" stroke="'+cream+'" opacity=".95" stroke-width="3.3" stroke-linecap="round"/>';
+    }
+    let mark='<g data-i="'+i+'" transform="translate('+x.toFixed(2)+' '+y.toFixed(2)+')" opacity="'+(tracked ? 1 : focus>=0 ? .38 : here ? 1 : .87)+'">';
+    mark+=circle(0,0,r+3,'transparent');
+    if(tracked)mark+=circle(0,0,r+4,'#0d252e',cream,3.7);
+    if(invests&&!tracked)mark+=circle(0,0,r+2.6,'none','#e5fff9',1.6);
+    if(changed&&t<1)mark+=glyph(r,prev.traits[i],1-u);
+    mark+=glyph(r,f.traits[i],changed?u:1)+'</g>';
+    if(tracked)selected+=mark;else if(dist&&t<1)moving+=mark;else people+=mark;
+  }
+  return {body:paths+people+moving+selected,locations};
+}
+const fmt=n=>n.toLocaleString('en-US');
+function plot(series){
+  const left=36,right=391,top=16,bottom=158;
+  const start=series[0]?.t||1,end=series.at(-1)?.t||0;
+  const X=i=>left+(right-left)*i/Math.max(1,series.length-1);
+  const Y=y=>bottom-(bottom-top)*y/100;
+  let s='';
+  for(const n of [100,50,0]){
+    const y=Y(n);
+    s+=text(left-9,y,n,'#526971',13,'end');
+    s+='<path d="M'+left+' '+y+'H'+right+'" stroke="#d7e0df" stroke-width="1"/>';
+  }
+  if(!end)return s;
+  const m=series.length-1;
+  s+=text(left,180,fmt(start),'#526971',13,'start');
+  if(m>=8)s+=text(X(Math.floor(m/2)),180,fmt(start+Math.floor(m/2)),'#526971',13);
+  if(m>0)s+=text(right,180,fmt(end),'#526971',13,'end');
+  for(const key of ['c','q']){
+    let line='';
+    for(let i=0;i<=m;i++){
+      const x=X(i).toFixed(2),y=Y(series[i][key]).toFixed(2);
+      line+=i?'H'+x+'V'+y:'M'+x+' '+y;
+    }
+    const ink=key==='c'?'#466f99':'#007662';
+    if(key==='q')s+='<path d="'+line+' V'+bottom+' H'+left+'Z" fill="#3db49b" opacity=".10"/>';
+    s+='<path d="'+line+'" stroke="'+ink+'" stroke-width="'+(key==='c'?3.2:2.35)+'" '+(key==='c'?'stroke-dasharray="5 4" ':'')+'fill="none" stroke-linejoin="round"/>';
+    s+=circle(X(m),Y(series[m][key]),key==='q'?3.8:4.3,ink,'#ffffff',1);
+  }
+  return s;
+}
+return {base,positions,tableMarks,plot,fmt,coords};
+})();
+if(typeof module!=='undefined'&&module.exports)module.exports=Pictures;
+
+</script>
+<script>
+'use strict';
+(()=>{
+const $=id=>document.getElementById(id);
+const {Record,labels,speed,titles}=Replay,{base,positions,tableMarks,plot,fmt}=Pictures;
+const board=$('world'),motion=matchMedia('(prefers-reduced-motion: reduce)');
+board.innerHTML=base+'<g id="marks"></g><g id="dots"></g>';
+const marks=$('marks'),dots=$('dots');
+$('checks').innerHTML=titles.map((name,id)=>'<tr><th scope="row">'+name+'</th><td>'+(id&1?'Yes':'No')+'</td><td>'+(id&2?'Yes':'No')+'</td></tr>').join('');
+let active=Parameters.base,record=new Record(active),focus=-1,profit=false,places=[],f,queue=[],frac=1;
+let playing=false,single=false,skipTarget=0,raf=0,last=0,credit=0,rendered=null;
+function report(){
+  const n=f.report.t;
+  $('when').textContent=n?'Round '+fmt(n)+(f.phase==='game'?'':' · at play'):'Before play';
+  if(rendered===f.report)return;
+  const x=f.report,series=record.visibleSeries(f);
+  rendered=x;
+  $('soc').setAttribute('aria-pressed',String(!profit));
+  $('profit').setAttribute('aria-pressed',String(profit));
+  $('pay').hidden=!profit;$('people').hidden=profit;
+  if(profit){
+    const peak=Math.max(...x.net);
+    const ceiling=Parameters.ceiling(peak);
+    $('max').textContent=String(ceiling);
+    $('bars').innerHTML=x.net.map((v,i)=>'<div class="payrow"><span>'+titles[i]+'</span><div><i style="width:'+Math.min(100,(v||0)*100/ceiling)+'%"></i></div><strong>'+(v==null?'–':v>0&&v<.0005?'&lt;0.001':v.toFixed(3))+'</strong></div>').join('');
+  }else{
+    $('invest').textContent=x.q??'–';$('coop').textContent=x.c;
+    $('plot').innerHTML=plot(series);
+    $('plot').setAttribute('aria-label',x.t?'Round '+x.t+', '+x.q+' investors among '+x.c+' cooperators':'Initial population');
+  }
+  if(profit)$('range').textContent=!x.t?'Before play':x.t===1?'Round 1':'Rounds 1–'+fmt(x.t);
+}
+function label(){
+  $('guide').hidden=focus!==-1;$('tracking').hidden=focus===-1;
+  if(focus!==-1){
+    const s=f.slots[focus],prior=f.from?.slots[focus]??s;
+    const g='Group '+(1+Math.floor(s/5));
+    let place=s<100?g:'Pool',action=record.detail(focus,f);
+    if(f.phase==='join'&&record.w.fresh[focus]){place='Candidate for '+g;action=''}
+    const moving=frac<1&&!motion.matches&&prior!==s;
+    if(moving)place=s<100?'Moving to '+g:'Moving';
+    $('tracking').textContent=['#'+(focus+1),place,moving?'':action].filter(Boolean).join(' · ');
+  }
+}
+function draw(force=false){
+  const t=motion.matches?1:frac;
+  marks.innerHTML=tableMarks(f,t);
+  const p=positions(f,t,focus);dots.innerHTML=p.body;places=p.locations;
+  if(force){
+    $('round').textContent=f.t?'Round '+fmt(f.t):'';
+    $('phase').textContent=skipTarget?'Seeking':labels[f.phase];
+    board.setAttribute('aria-label','Round '+f.t+', '+labels[f.phase]+'. Arrow keys to track, Escape to clear.');
+    report();
+  }
+  if(force||focus!==-1)label();
+}
+function controls(){
+  const busy=!!skipTarget,on=playing||busy||single;
+  $('playIcon').setAttribute('d',on?'M4 2H8V16H4ZM11 2H15V16H11Z':'M4 2 16 9 4 16Z');
+  $('playWord').textContent=busy?'Stop':on?'Pause':'Play';
+  $('play').setAttribute('aria-pressed',String(on));
+  $('step').disabled=busy;$('speed').disabled=busy;$('interval').disabled=busy;
+}
+function stop(){
+  cancelAnimationFrame(raf);raf=0;last=0;credit=0;playing=single=false;
+  if(skipTarget){skipTarget=0;f=record.frame;frac=1;queue=[];draw(true)}
+  controls();
+}
+function nextPhase(){
+  if(!queue.length){record.advance(true);queue=record.movie.slice()}
+  f=queue.shift();frac=0;draw(true);
+}
+function tick(now){
+  raf=0;
+  if(!playing&&!single&&!skipTarget)return;
+  const dt=last?Math.min(85,now-last):0;last=now;
+  if(skipTarget){
+    const until=performance.now()+16;
+    do{record.advance()}while(record.w.t<skipTarget&&performance.now()<until);
+    f=record.frame;frac=1;
+    if(record.w.t>=skipTarget){skipTarget=0;stop();draw(true);return}
+    draw(true);
+  }else if(!single&&$('speed').value==='fast'){
+    credit+=dt*.1;
+    if(credit>=1){
+      const n=Math.floor(credit);credit-=n;
+      // Finish a pending round before skipping any future rounds.
+      const pending=queue.length||frac<1?1:0;queue=[];
+      record.seek(record.w.t+n-pending);
+      f=record.frame;frac=1;draw(true);
+    }
+  }else{
+    if(frac>=1)nextPhase();
+    const factor=single ? .92 : $('speed').value==='slow'?2.3:1;
+    frac=Math.min(1,frac+dt/(speed[f.phase]*factor));
+    draw();
+    if(frac>=1&&single){stop();save();return}
+  }
+  raf=requestAnimationFrame(tick);
+}
+function run(one=false){
+  if(raf)cancelAnimationFrame(raf);
+  single=one;playing=!one;last=credit=0;
+  controls();raf=requestAnimationFrame(tick);
+}
+function pauseOrPlay(){if(playing||single||skipTarget){stop();save()}else run()}
+$('play').onclick=pauseOrPlay;
+$('step').onclick=()=>{
+  const busy=playing||single;
+  stop();
+  if(busy&&frac<1){frac=1;draw(true);save();return}
+  run(true);
+};
+$('reset').onclick=()=>{
+  stop();focus=-1;record=new Record(active);queue=[];frac=1;f=record.frame;draw(true);save();
+};
+$('speed').onchange=()=>{last=credit=0};
+for(const key of ['soc','profit'])$(key).onclick=()=>{profit=key==='profit';rendered=null;report()};
+function select(i){focus=i;draw(true);if(!skipTarget)save()}
+let press=null;
+board.addEventListener('pointerdown',e=>{
+  if(!e.isPrimary||e.button!==0||skipTarget)return;
+  const rect=board.getBoundingClientRect();
+  const x=(e.clientX-rect.left)*660/rect.width,y=(e.clientY-rect.top)*583/rect.height;
+  let who=-1,best=0;
+  places.forEach(({x:a,y:b,r},i)=>{
+    const distance=Math.hypot(x-a,y-b);
+    if(distance<=Math.max(12.5,r+4)&&(who<0||distance<best)){who=i;best=distance}
+  });
+  press={who,x:e.clientX,y:e.clientY};
+  board.setPointerCapture?.(e.pointerId);
+});
+board.addEventListener('pointerup',e=>{
+  if(press&&Math.hypot(e.clientX-press.x,e.clientY-press.y)<9)select(press.who===focus?-1:press.who);
+  press=null;
+});
+board.addEventListener('pointercancel',()=>{press=null});
+board.onkeydown=e=>{
+  if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
+    e.preventDefault();const right=e.key==='ArrowRight';
+    select(focus<0?(right?0:99):(focus+(right?1:99))%100);
+  }
+};
+document.addEventListener('keydown',e=>{
+  if($('help').open||$('settings').open||$('jump').open||e.altKey||e.metaKey||e.ctrlKey)return;
+  if(e.key==='Escape'&&focus>=0)select(-1);
+  if(e.code==='Space'&&(e.target===document.body||e.target===board)){
+    e.preventDefault();if(!e.repeat)pauseOrPlay();
+  }
+});
+$('tracking').onclick=()=>select(-1);
+$('go').onclick=()=>{stop();$('target').value=f.t||1;$('jump').showModal();$('target').select()};
+$('cancelJump').onclick=()=>$('jump').close();
+$('jumpForm').onsubmit=e=>{
+  e.preventDefault();
+  const t=$('target').valueAsNumber;
+  if(!Number.isSafeInteger(t)||t<1||t>1600000)return;
+  $('jump').close();save(t);goTo(t);
+};
+function goTo(t){
+  stop();queue=[];frac=1;
+  if(t<record.w.t)record=new Record(active);
+  if(t-record.w.t<=250){f=record.seek(t);draw(true);return}
+  skipTarget=t;f=record.frame;draw(true);controls();raf=requestAnimationFrame(tick);
+};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&!skipTarget)stop()});
+const form=$('settingsForm'),fields=form.elements;
+for(const [name,[min,max,integer]] of Object.entries(Parameters.limits)){
+  const input=fields.namedItem(name);
+  if(input.type==='number')Object.assign(input,{min,max,step:integer?1:'any'});
+  else for(const n of [-1,0,1])input.add(new Option(['−1','0','+1'][n+1],String(n)));
+}
+for(const sel of [$('interval'),fields.namedItem('h')]){
+  for(const n of Parameters.intervals)sel.add(new Option(n+' rounds',String(n)));
+}
+function fill(options,t){
+  for(const name of Parameters.keys)fields.namedItem(name).value=String(options[name]);
+  fields.namedItem('round').value=String(t);
+}
+function save(t=f.t){
+  $('invalidLink').hidden=true;
+  if(location.protocol==='http:'||location.protocol==='https:'){
+    const hash=Parameters.link(active,t,focus);
+    if(hash!==location.hash)history.replaceState(null,'',hash);
+  }
+}
+function apply(options,t,write=true){
+  stop();
+  if(!Parameters.same(options,active)){
+    record=new Record(options);queue=[];frac=1;f=record.frame;rendered=null;
+  }
+  active=options;
+  $('interval').value=String(active.h);
+  $('initial').textContent=Parameters.initialCounts[active.initial]+' initial cooperators';
+  const edited=!Parameters.same(active,Parameters.base);
+  $('open').toggleAttribute('data-edited',edited);
+  $('open').title=edited?'Edit custom settings':'Edit model settings';
+  if(write)save(t);
+  goTo(t);
+}
+$('open').onclick=()=>{
+  stop();fill(active,f.t);
+  $('settings').showModal();$('settings').scrollTop=0;
+};
+$('model').onclick=()=>{$('help').showModal();$('help').scrollTop=0};
+$('closeSettings').onclick=()=>$('settings').close();
+$('defaults').onclick=()=>fill(Parameters.base,100);
+$('example').onclick=()=>fill({...Parameters.base,initial:'d',seed:16630001,h:100,b:3.5},1500);
+form.onsubmit=e=>{
+  e.preventDefault();
+  const options={};
+  for(const key of Parameters.keys){
+    const field=fields.namedItem(key);
+    try{options[key]=Parameters.value(key,field.value)}
+    catch(error){
+      field.setCustomValidity('Check the value and range.');
+      field.reportValidity();field.setCustomValidity('');return;
+    }
+  }
+  const t=fields.namedItem('round').valueAsNumber;
+  if(!Number.isSafeInteger(t)||t<0||t>Parameters.maxRound)return;
+  $('settings').close();apply(options,t);
+};
+$('interval').onchange=()=>apply({...active,h:Number($('interval').value)},f.t);
+function bookmark(){
+  const {options,t,focus:id,error}=Parameters.parse(location.hash);
+  for(const dialog of [$('help'),$('settings'),$('jump')])if(dialog.open)dialog.close();
+  focus=id;$('invalidLink').hidden=!error;
+  apply(options,t,false);
+}
+window.addEventListener('hashchange',bookmark);
+f=record.frame;bookmark();
+})();
+
+</script>
+</body>
+</html>
